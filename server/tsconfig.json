@@ -3,5 +3,5 @@
     "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler", "strict": true, "noEmit": true, "skipLibCheck": true,
     "lib": ["ES2022"], "types": ["@cloudflare/workers-types"]
   },
-  "include": ["./**/*.ts", "../src/core/**/*.ts", "../src/net/**/*.ts", "../src/replay/format.ts"]
+  "include": ["./**/*.ts", "../src/core/**/*.ts", "../src/net/protocol.ts", "../src/replay/format.ts"]
 }
