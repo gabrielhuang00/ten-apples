@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#f4efe6" />
+  <title>Ten Apples</title>
+  <meta name="claude:search" content="A browser number puzzle game where you drag a rectangle around numbered apples that add up to exactly ten to clear them. Includes timed Classic, Blitz, a shared Daily Board and an untimed Zen mode, plus unlockable skins. Bright red apples on a warm cream board, also playable on phones." />
+</head>
+<body>
+  <main id="menu" class="screen" hidden>
+    <header class="menu-head">
+      <h1 id="title">Ten Apples</h1>
+      <p class="muted">Drag a box around apples that add up to 10.</p>
+    </header>
+    <section id="modes" class="modes"></section>
+    <section class="section">
+      <div class="section-head"><h2>Skins</h2><button id="btn-shop" class="link">Shop</button></div>
+      <div id="skins" class="skins"></div>
+      <p id="ad-free-note" class="muted small" hidden>Ad-free. Thanks for supporting the game.</p>
+    </section>
+    <footer class="menu-foot"><button id="btn-mute" class="link"></button></footer>
+  </main>
+
+  <main id="game" class="screen" hidden>
+    <div class="hud">
+      <button id="btn-quit" class="icon" aria-label="Quit">✕</button>
+      <div class="hud-mid">
+        <span id="hud-mode" class="muted small"></span>
+        <span id="hud-score" class="score">0</span>
+      </div>
+      <div class="hud-right">
+        <span id="hud-time" class="time">2:00</span>
+        <span id="hud-best" class="muted small"></span>
+      </div>
+    </div>
+    <div id="timer" class="timer"><div id="timer-fill"></div></div>
+    <canvas id="board"></canvas>
+    <button id="btn-finish" class="link finish" hidden>Finish</button>
+  </main>
+
+  <main id="results" class="screen" hidden>
+    <div class="card">
+      <div id="res-mode" class="muted"></div>
+      <div class="res-line"><span id="res-score" class="big">0</span><span id="res-total" class="muted"></span></div>
+      <div id="res-perfect" class="badge" hidden>Perfect clear</div>
+      <div id="res-best" class="badge" hidden>New personal best</div>
+      <div class="actions">
+        <button id="btn-share" class="primary">Share</button>
+        <button id="btn-again" class="secondary">Play again</button>
+        <button id="btn-menu" class="link">Menu</button>
+      </div>
+    </div>
+    <div id="ad-results" class="ad-slot"></div>
+  </main>
+
+  <div id="shop" class="modal" hidden>
+    <div class="card">
+      <div class="section-head"><h2>Shop</h2><button id="btn-shop-close" class="icon" aria-label="Close">✕</button></div>
+      <div id="products"></div>
+      <p class="muted small">Dev build: purchases unlock instantly and are stored on this device only.</p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
