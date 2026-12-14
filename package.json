@@ -7,7 +7,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "vite --host",
     "build": "tsc && vite build",
-    "build:single": "tsc && vite build --mode single --outDir dist-single",
+    "build:single": "tsc && vite build --config vite.single.config.ts",
     "typecheck": "tsc"
   },
   "keywords": [],

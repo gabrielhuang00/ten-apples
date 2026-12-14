@@ -1,0 +1,10 @@
+// Cloudflare deployment: serves the static Vite build from ./dist.
+// Later, multiplayer (Workers + Durable Objects) can be added to this same project.
+{
+  "name": "ten-apples",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
