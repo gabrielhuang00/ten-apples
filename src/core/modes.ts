@@ -37,7 +37,7 @@ export const MODES: Record<string, ModeDef> = {
     ranked: true,
     build: (o) => {
       const date = o?.date ?? todayKey();
-      return { ...CLASSIC, timeLimitMs: 120_000, seed: dailyNumber(date) - 1, generator: BOARD_SOURCE };
+      return { ...CLASSIC, timeLimitMs: 120_000, seed: (dailyNumber(date) - 1) % DAILY_POOL, generator: BOARD_SOURCE };
     },
   },
   blitz: {
@@ -57,11 +57,23 @@ export const MODES: Record<string, ModeDef> = {
 };
 
 /** Local-date key, e.g. "2026-12-14". Swap for a server-provided date later. */
-/** Random seed for practice modes that never lands on today's daily board. */
-function practiceSeed(): number {
-  const s = randomSeed();
-  return s % BOARD_COUNT === (dailyNumber() - 1) % BOARD_COUNT ? s + 1 : s;
-}
+/**
+ * The library is split in two so practice can never spoil a daily board:
+ *   [0, DAILY_POOL)            daily boards, one per day in order
+ *   [DAILY_POOL, BOARD_COUNT)  practice boards (Classic, Blitz, Zen, 1v1)
+ * After DAILY_POOL days the daily sequence wraps (or moves to a generator).
+ */
+export const DAILY_POOL = 365;
+export const PRACTICE_COUNT = Math.max(1, BOARD_COUNT - DAILY_POOL);
+
+/**
+ * How practice boards are chosen. Default: random. The browser swaps in a
+ * per-device shuffled deck (ui/deck.ts) so a player doesn't see a repeat
+ * until they've played every practice board.
+ */
+let pickPractice: () => number = () => DAILY_POOL + (randomSeed() % PRACTICE_COUNT);
+export function setPracticePicker(fn: () => number) { pickPractice = fn; }
+function practiceSeed(): number { return pickPractice(); }
 
 export function todayKey(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
