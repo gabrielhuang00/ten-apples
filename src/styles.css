@@ -213,12 +213,16 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 .replay-tag { justify-self: end; font: 400 15px var(--display); color: var(--gold); border: 2px solid currentColor; border-radius: 999px; padding: 4px 10px; }
 .rp-controls { display: grid; gap: 8px; padding: 4px 2px 0; }
 .rp-row { display: flex; align-items: center; gap: 6px; }
+.rp-row.main { justify-content: center; gap: 10px; }
+.seg { display: flex; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--text) 12%, transparent); flex: none; }
+.seg button { min-height: 38px; padding: 0 12px; border-radius: 999px; font-weight: 800; font-size: 14px; color: var(--muted); }
+.seg button[aria-checked="true"] { background: var(--gold); color: #2a2118; }
 .rp-row .pill { min-height: 44px; padding: 0 14px; font-size: 15px; white-space: nowrap; }
 .rp-play { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--cta); color: var(--cta-text);
   box-shadow: 0 4px 0 color-mix(in srgb, var(--cta) 60%, #000); }
 .rp-play svg { width: 26px; height: 26px; }
 .rp-speed { font: 400 17px var(--display); }
-.rp-time { font-size: 14px; white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); margin-right: auto; }
+.rp-time { font-size: 14px; white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); margin-right: auto; margin-left: 4px; }
 #rp-scrub { width: 100%; accent-color: var(--gold); height: 28px; }
 
 .toast { position: fixed; z-index: 20; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%);

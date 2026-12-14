@@ -182,12 +182,24 @@
     <div class="board-wrap"><canvas id="replay-board"></canvas></div>
     <div class="rp-controls">
       <input id="rp-scrub" type="range" min="0" max="120000" step="10" value="0" aria-label="Replay position" />
-      <div class="rp-row">
+      <div class="rp-row main">
         <button id="rp-restart" class="icon-btn" aria-label="Restart">
           <svg viewBox="0 0 24 24" fill="none"><path d="M5 12a7 7 0 1 0 2.05-4.95M5 4v4h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
+        <button id="rp-prev" class="icon-btn" aria-label="Previous clear">
+          <svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z" fill="currentColor"/></svg>
+        </button>
         <button id="rp-play" class="rp-play" aria-label="Pause"></button>
+        <button id="rp-next" class="icon-btn" aria-label="Next clear">
+          <svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z" fill="currentColor"/></svg>
+        </button>
         <button id="rp-speed" class="icon-btn rp-speed" aria-label="Playback speed">1×</button>
+      </div>
+      <div class="rp-row">
+        <div class="seg" role="radiogroup" aria-label="Replay mode">
+          <button id="rp-mode-time" role="radio" aria-checked="true">By time</button>
+          <button id="rp-mode-moves" role="radio" aria-checked="false">By clear</button>
+        </div>
         <span id="rp-time" class="rp-time">0:00 / 0:00</span>
         <button id="rp-link" class="pill">Copy link</button>
       </div>

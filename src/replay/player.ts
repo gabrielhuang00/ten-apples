@@ -27,6 +27,16 @@ export class ReplayPlayer {
 
   get duration(): number { return this.replay.durationMs; }
 
+  /** How many clears have happened at the current playhead. */
+  get movesApplied(): number { return this.applied; }
+  get moveCount(): number { return this.replay.moves.length; }
+
+  /** Playhead time at which exactly `n` clears have happened (0 = start). */
+  timeOfMove(n: number): number {
+    if (n <= 0) return 0;
+    return this.replay.moves[Math.min(n, this.replay.moves.length) - 1].t;
+  }
+
   /** Move the playhead. Returns the moves that were applied on the way (empty when seeking back). */
   seek(t: number): Move[] {
     t = Math.max(0, Math.min(this.duration, t));

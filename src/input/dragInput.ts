@@ -3,21 +3,21 @@
  * Emits pixel coordinates relative to the canvas; the renderer converts them
  * to board cells (clamping anything outside the board to its edge).
  *
- * Robust to drags that leave the board or the window. The old version
- * listened only on the canvas and ignored every new press while a drag was
- * "active", so a single missed release froze the box for the rest of the
- * game. Releases go missing when:
- *   - the mouse is released outside the browser window (pointer capture
- *     isn't honoured everywhere, so `pointerup` never reaches the canvas);
- *   - pointer capture is lost (`lostpointercapture`), e.g. a pen leaves
- *     hover range or the OS steals the pointer;
- *   - the system cancels the pointer (`pointercancel`): Windows Ink gestures,
- *     palm rejection, a touch turning into a scroll.
- * Fixes: listen on window as well as the canvas, finish the drag on lost
- * capture / cancel / window blur, detect a release we never saw (a move
- * with no buttons pressed), and let a fresh press replace a stale drag.
- * A drag that ends any of these ways is still committed at its last known
- * position, so a valid 10 still counts.
+ * Built to survive drags that leave the board, the page or the window:
+ *  - Releases are heard on window as well as the canvas, so a release
+ *    outside the board still ends the drag.
+ *  - Losing pointer capture does NOT end the drag. Browsers drop capture as
+ *    soon as a pointer leaves the viewport (a finger sliding off the side of
+ *    a phone screen, a mouse leaving the pane) while the button/finger is
+ *    still down. Ending the drag there made it "freeze": the box vanished
+ *    and moving back onto the board did nothing. This hit the left and
+ *    right edges in particular because the board touches the screen sides.
+ *    Window listeners keep receiving that pointer's moves and its release.
+ *  - The drag ends on a real release, a system cancel (`pointercancel`),
+ *    a move with no buttons pressed (the release happened somewhere we
+ *    couldn't hear it), window blur, or the page being hidden. It's then
+ *    committed at its last known position, so a valid 10 still counts.
+ *  - A fresh press always replaces a stale drag.
  */
 export interface DragHandlers {
   onStart(x: number, y: number, pointerType: string): void;
@@ -52,6 +52,7 @@ export function attachDrag(el: HTMLElement, h: DragHandlers): () => void {
       finish();
     }
     active = { id: e.pointerId, type: e.pointerType };
+    recapture = false;
     last = pos(e);
     try { el.setPointerCapture(e.pointerId); } catch { /* synthetic or already-released pointer */ }
     e.preventDefault();
@@ -64,17 +65,22 @@ export function attachDrag(el: HTMLElement, h: DragHandlers): () => void {
     // happened outside the window). End the drag where it last was.
     if (e.pointerType !== "touch" && e.buttons === 0) return finish();
     e.preventDefault();
+    if (recapture) { try { el.setPointerCapture(e.pointerId); recapture = false; } catch { /* still outside */ } }
     last = pos(e);
     h.onMove(...last);
   };
-
   const up = (e: PointerEvent) => {
     if (!active || e.pointerId !== active.id) return;
     finish(pos(e));
   };
 
-  // Cancel / lost capture: keep what the player had selected and commit it.
-  const lost = (e: PointerEvent) => { if (active && e.pointerId === active.id) finish(); };
+  // System cancel: keep what the player had selected and commit it.
+  const cancel = (e: PointerEvent) => { if (active && e.pointerId === active.id) finish(); };
+  // Capture lost while still pressed (pointer left the viewport): keep the drag
+  // going; window listeners still get its moves and release. Try to re-capture
+  // once it's back over the page.
+  const lost = (e: PointerEvent) => { if (active && e.pointerId === active.id) recapture = true; };
+  let recapture = false;
   const blur = () => finish();
   const hidden = () => { if (document.visibilityState === "hidden") finish(); };
 
@@ -83,7 +89,7 @@ export function attachDrag(el: HTMLElement, h: DragHandlers): () => void {
   // Window-level listeners catch events even when capture isn't working.
   window.addEventListener("pointermove", move, { passive: false });
   window.addEventListener("pointerup", up);
-  window.addEventListener("pointercancel", lost);
+  window.addEventListener("pointercancel", cancel);
   window.addEventListener("blur", blur);
   document.addEventListener("visibilitychange", hidden);
   return () => {
@@ -91,7 +97,7 @@ export function attachDrag(el: HTMLElement, h: DragHandlers): () => void {
     el.removeEventListener("lostpointercapture", lost);
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", lost);
+    window.removeEventListener("pointercancel", cancel);
     window.removeEventListener("blur", blur);
     document.removeEventListener("visibilitychange", hidden);
   };
