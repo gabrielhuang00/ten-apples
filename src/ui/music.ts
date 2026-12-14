@@ -1,13 +1,15 @@
 /**
  * Generative background music (WebAudio, no audio files).
  *
- * A gentle marimba-and-pad loop in a major pentatonic key. Two moods:
- *  - "menu": slow and sparse
- *  - "game": brighter, with a soft shaker; speeds up and adds a pulse in the
- *    final seconds via setIntensity(0..1).
+ * One calm 8-bar melody over C – G – Am – F | C – F – G – C that resolves
+ * to C every loop. Two moods:
+ *  - "menu": slow (76 bpm), just pad, bell melody and a soft bass note.
+ *  - "game": faster (112 bpm) with a steady light groove underneath: a
+ *    walking bass, kick on 1 and 3, soft snare on 2 and 4, closed hat on
+ *    every 8th. setIntensity(0..1) speeds it up and adds a push near the end.
  *
  * Kept deliberately quiet under the sound effects. Later, a skin can supply
- * its own MusicTheme (key, tempo, instruments) through the same interface.
+ * its own theme (key, tempo, phrase) through the same interface.
  */
 export type Mood = "menu" | "game";
 
@@ -25,7 +27,7 @@ interface Theme {
  * a long C on the final bar, so every loop resolves before it repeats.
  */
 const ORCHARD: Theme = {
-  tempo: { menu: 76, game: 100 },
+  tempo: { menu: 76, game: 112 },
   chords: [
     [48, 55, 64], [43, 55, 62], [45, 52, 60], [41, 53, 60],
     [48, 55, 64], [41, 53, 60], [43, 55, 62], [48, 55, 64],
@@ -135,21 +137,67 @@ export class Music {
     const pos = step % 8;
     const chord = this.theme.chords[bar];
     const game = this.mood === "game";
+    const last = bar === bars - 1;
     const beat = 60 / (this.theme.tempo[this.mood] * (1 + this.intensity * 0.18));
+    const root = midi(chord[0] - 12);
 
-    // Pad: whole chord at the top of each bar (the ambience).
-    if (pos === 0) chord.forEach((n) => this.pad(midi(n), t, beat * 4.2));
-    // Bass: root on beat 1 (and a softer fifth on beat 3 in game, except the final bar).
-    if (pos === 0) this.pluck(midi(chord[0] - 12), t, 0.4, beat * (bar === bars - 1 ? 3.5 : 1.8), "sine");
-    if (game && pos === 4 && bar !== bars - 1) this.pluck(midi(chord[0] - 5), t, 0.22, beat * 1.4, "sine");
+    // Pad: whole chord at the top of each bar (the ambience). A bit softer in
+    // game so the groove has room.
+    if (pos === 0) chord.forEach((n) => this.pad(midi(n), t, beat * 4.2, game ? 0.032 : 0.045));
 
+    // Melody: the same calm, resolving phrase in both moods.
     const note = this.theme.melody[this.mood][bar].find(([p]) => p === pos);
-    if (note) this.bell(midi(note[1]), t, game ? 0.13 : 0.1, beat * (note[2] ?? 1) + beat * 0.8);
+    if (note) this.bell(midi(note[1]), t, game ? 0.12 : 0.1, beat * (note[2] ?? 1) + beat * 0.8);
 
-    // Percussion (game only): soft tick on beats 2 and 4; on every beat near the end.
-    if (game && (pos === 2 || pos === 6 || (this.intensity > 0.5 && pos % 2 === 0))) {
-      this.shaker(t, 0.035);
+    if (!game) {
+      // Menu: just a soft root on beat 1.
+      if (pos === 0) this.pluck(root, t, 0.4, beat * (last ? 3.5 : 1.8), "sine");
+      return;
     }
+
+    // ---- Game mode: a steady, light groove (no fills, nothing scattered) ----
+    // Bass line: root, a syncopated root, the fifth, then the octave. Holds on the final bar.
+    if (last) { if (pos === 0) this.pluck(root, t, 0.42, beat * 3.5, "sine"); }
+    else {
+      if (pos === 0) this.pluck(root, t, 0.42, beat * 1.2, "sine");
+      if (pos === 3) this.pluck(root, t, 0.26, beat * 0.45, "sine");
+      if (pos === 4) this.pluck(root * 1.5, t, 0.3, beat * 0.9, "sine");
+      if (pos === 6) this.pluck(root * 2, t, 0.2, beat * 0.6, "sine");
+    }
+    // Drums: kick on 1 and 3, soft snare on 2 and 4, closed hat on every 8th.
+    if (pos === 0 || pos === 4) this.kick(t, 0.55);
+    if (pos === 2 || pos === 6) this.snare(t, 0.07);
+    this.shaker(t, pos % 2 === 1 ? 0.03 : 0.018);
+    // Final stretch (last ~10 s): an extra kick and an open hat to push it along.
+    if (this.intensity > 0.5) {
+      if (pos === 6) this.kick(t, 0.4);
+      if (pos === 7) this.shaker(t, 0.045, 0.16);
+    }
+  }
+
+  /** Soft kick: a quick sine pitch drop. */
+  private kick(t: number, vol: number) {
+    const ac = this.ac!;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(130, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g).connect(this.master!);
+    o.start(t); o.stop(t + 0.2);
+  }
+
+  /** Soft snare: band-passed noise with a short body. */
+  private snare(t: number, vol: number) {
+    const ac = this.ac!;
+    const src = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+    src.buffer = this.noiseBuffer();
+    f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = 0.8;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    src.connect(f).connect(g).connect(this.master!);
+    src.start(t); src.stop(t + 0.14);
   }
 
   /** Soft mallet/bell: gentle attack, long ring, low-passed so it never sounds sharp. */
@@ -181,32 +229,38 @@ export class Music {
     o.start(t); o.stop(t + dur + 0.05);
   }
 
-  private pad(freq: number, t: number, dur: number) {
+  private pad(freq: number, t: number, dur: number, vol = 0.045) {
     const ac = this.ac!;
     const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
     o.type = "sawtooth"; o.frequency.value = freq;
     f.type = "lowpass"; f.frequency.value = 700;
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.045, t + dur * 0.3);
+    g.gain.linearRampToValueAtTime(vol, t + dur * 0.3);
     g.gain.linearRampToValueAtTime(0, t + dur);
     o.connect(f).connect(g).connect(this.master!);
     o.start(t); o.stop(t + dur + 0.05);
   }
 
   private noise: AudioBuffer | null = null;
-  private shaker(t: number, vol: number) {
+  private noiseBuffer(): AudioBuffer {
     const ac = this.ac!;
     if (!this.noise) {
-      this.noise = ac.createBuffer(1, ac.sampleRate * 0.1, ac.sampleRate);
+      this.noise = ac.createBuffer(1, ac.sampleRate * 0.25, ac.sampleRate);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
+    return this.noise;
+  }
+
+  /** Hi-hat/shaker: high-passed noise. `decay` longer = an open hat. */
+  private shaker(t: number, vol: number, decay = 0.05) {
+    const ac = this.ac!;
     const src = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
-    src.buffer = this.noise;
-    f.type = "highpass"; f.frequency.value = 6000;
+    src.buffer = this.noiseBuffer();
+    f.type = "highpass"; f.frequency.value = 7000;
     g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
     src.connect(f).connect(g).connect(this.master!);
-    src.start(t); src.stop(t + 0.08);
+    src.start(t); src.stop(t + decay + 0.02);
   }
 }
