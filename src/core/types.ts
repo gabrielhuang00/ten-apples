@@ -22,7 +22,8 @@ export interface Rect {
 /** A single attempted clear, timestamped relative to game start. */
 export interface Move {
   rect: Rect;
-  t: number; // ms since start
+  t: number;  // ms since start, when the clear happened (pointer released)
+  s?: number; // ms since start, when that drag began (optional; replays animate the box from s to t)
 }
 
 export interface GameState {

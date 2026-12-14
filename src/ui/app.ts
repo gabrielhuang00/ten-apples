@@ -11,6 +11,9 @@ import { AdService } from "../ads/adService";
 import { Feedback } from "./feedback";
 import { Stats } from "./stats";
 import { Music } from "./music";
+import { ReplayScreen } from "./replayScreen";
+import { LocalReplays } from "../replay/store";
+import { decodeReplay, type Replay } from "../replay/format";
 import { GAME_NAME, OVERSHOOT, SNAP_TOLERANCE } from "../config";
 import { OvershootTracker } from "../input/overshoot";
 import { profileFor, startPointerDetection } from "../input/device";
@@ -40,6 +43,9 @@ export class App {
   private lastTickSec = -1;
   private music = new Music();
   private lastResult = { score: 0, total: 170 };
+  private lastReplay: Replay | null = null;
+  private dragStartT = 0;
+  private replays!: ReplayScreen;
 
   constructor() {
     let saved = "orchard";
@@ -49,18 +55,27 @@ export class App {
     this.renderer = new CanvasRenderer($<HTMLCanvasElement>("#board"), this.skin);
     this.applySkinCss();
     this.ent.onChange(() => { this.renderMenu(); this.renderShop(); });
+    this.replays = new ReplayScreen(this.skin, this.fx, (m) => this.toast(m));
     this.bind();
     this.spawnLeaves();
     this.renderMenu();
     this.show("menu");
+    // Shared replay link? (#replay=<code>)
+    const m = location.hash.match(/^#replay=(.+)$/);
+    if (m) {
+      const r = decodeReplay(m[1]);
+      history.replaceState(null, "", location.pathname + location.search);
+      if (r) { this.openReplay(r); return; }
+      this.toast("That replay link looks broken");
+    }
     let seen = false;
     try { seen = localStorage.getItem("ag.seenHow") === "1"; } catch { /* ignore */ }
-    if (!seen) $("#how").hidden = false;
+    if (!seen) this.openInfo("how");
   }
 
   // ---------- screens ----------
-  private show(id: "menu" | "game" | "results") {
-    for (const s of ["menu", "game", "results"]) $(`#${s}`).hidden = s !== id;
+  private show(id: "menu" | "game" | "results" | "replay") {
+    for (const s of ["menu", "game", "results", "replay"]) $(`#${s}`).hidden = s !== id;
     this.music.setMood(id === "game" ? "game" : "menu");
     window.scrollTo(0, 0);
   }
@@ -92,11 +107,16 @@ export class App {
     $("#btn-menu").onclick = () => { this.renderMenu(); this.show("menu"); };
     $("#btn-shop").onclick = () => this.openShop();
     $("#btn-shop-close").onclick = () => ($("#shop").hidden = true);
-    $("#btn-how").onclick = () => ($("#how").hidden = false);
-    const closeHow = () => { $("#how").hidden = true; try { localStorage.setItem("ag.seenHow", "1"); } catch { /* ignore */ } };
-    $("#btn-how-close").onclick = closeHow;
-    $("#btn-how-play").onclick = closeHow;
-    for (const id of ["#shop", "#how"]) $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).hidden = true; });
+    document.querySelectorAll<HTMLElement>("[data-info]").forEach((b) => (b.onclick = () => this.openInfo(b.dataset.info!)));
+    document.querySelectorAll<HTMLElement>("#info [data-tab]").forEach((b) => (b.onclick = () => this.openInfo(b.dataset.tab!)));
+    const closeInfo = () => { $("#info").hidden = true; try { localStorage.setItem("ag.seenHow", "1"); } catch { /* ignore */ } };
+    $("#btn-info-close").onclick = closeInfo;
+    document.querySelectorAll<HTMLElement>("#info [data-close]").forEach((b) => (b.onclick = closeInfo));
+    $("#info").addEventListener("click", (e) => { if (e.target === $("#info")) closeInfo(); });
+    $("#shop").addEventListener("click", (e) => { if (e.target === $("#shop")) $("#shop").hidden = true; });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeInfo(); $("#shop").hidden = true; } });
+    $("#btn-watch").onclick = () => this.lastReplay && this.openReplay(this.lastReplay, () => this.show("results"));
+    $("#btn-done-replay").onclick = () => { const r = this.todaysDailyReplay(); if (r) this.openReplay(r); };
     $("#btn-share").onclick = () => this.share(this.lastResult.score, this.lastResult.total, this.mode);
 
     const music = $("#btn-music"), sound = $("#btn-sound");
@@ -119,6 +139,7 @@ export class App {
         this.snapTol = SNAP_TOLERANCE[profile] ?? 0;
         this.overshoot = new OvershootTracker(OVERSHOOT[profile] ?? OVERSHOOT.mouse);
         this.drag = { x0: x, y0: y, x1: x, y1: y };
+        this.dragStartT = Math.round(this.now());
         this.lastPt = { x, y };
         this.updateSel();
       },
@@ -176,7 +197,8 @@ export class App {
       const b = document.createElement("button");
       b.className = "mode";
       const best = Stats.best(m.id);
-      b.innerHTML = `<span class="mode-name"></span><span class="mode-sub"></span>${best ? `<span class="mode-best">Best ${best}</span>` : ""}`;
+      const look = MODE_LOOK[m.id] ?? MODE_LOOK.classic;
+      b.innerHTML = `<span class="label"><span class="mode-icon">${look.icon}</span><span class="mode-name"></span><span class="mode-sub"></span>${best ? `<span class="mode-best">Best ${best}</span>` : ""}</span><span class="mode-tag">${look.tag}</span>`;
       (b.querySelector(".mode-name") as HTMLElement).textContent = m.name;
       (b.querySelector(".mode-sub") as HTMLElement).textContent = m.blurb;
       b.onclick = () => this.start(m);
@@ -212,6 +234,7 @@ export class App {
   private setSkin(s: Skin) {
     this.skin = s;
     this.renderer.skin = s;
+    this.replays.setSkin(s);
     try { localStorage.setItem("ag.skin", s.id); } catch { /* ignore */ }
     this.applySkinCss();
     this.renderMenu();
@@ -330,7 +353,7 @@ export class App {
     if (!s || !rect) return;
     const t = Math.round(this.now());
     const before = s.cells.slice();
-    const res = applyMove(s, { rect, t });
+    const res = applyMove(s, { rect, t, s: Math.min(this.dragStartT, t) });
     if (res.ok) {
       this.streak = t - this.lastClearT < 2500 ? this.streak + 1 : 0;
       this.lastClearT = t;
@@ -383,6 +406,11 @@ export class App {
     const total = s.cells.length;
     const prevBest = Stats.best(this.mode.id);
     const isBest = Stats.record(this.mode.id, s.score);
+    this.lastReplay = {
+      v: 1, mode: this.mode.id, config: s.config, moves: s.moves.slice(), score: s.score, durationMs: s.endedAt,
+      ...(this.mode.id === "daily" ? { date: todayKey() } : {}),
+    };
+    LocalReplays.record(this.lastReplay);
     if (this.mode.id === "daily") {
       Stats.saveDaily({ date: todayKey(), score: s.score, total, timeMs: s.endedAt, moves: s.moves });
       // TODO(backend): POST {config.seed, moves} -> server replays with engine.replay() and ranks it.
@@ -401,6 +429,7 @@ export class App {
     $("#res-prev").textContent = isBest && prevBest > 0 ? `Previous best ${prevBest}` : (!isBest && Stats.best(this.mode.id) ? `Best ${Stats.best(this.mode.id)}` : "");
     $("#res-preview").textContent = shareText(score, total, this.mode, false);
     $("#btn-again").hidden = daily;
+    $("#btn-watch").hidden = !this.lastReplay || this.lastReplay.moves.length === 0;
     $("#res-next").textContent = daily ? `${this.renderCountdown()}. Come back tomorrow.` : "";
     this.show("results");
     // Count up the score and fill the meter
@@ -419,7 +448,28 @@ export class App {
 
   private showDailyResult(score: number, total: number) {
     this.mode = MODES.daily;
+    this.lastReplay = this.todaysDailyReplay();
     this.showResults(score, total, false);
+  }
+
+  /** Today's daily run, rebuilt from the saved result (works for runs saved before replays existed). */
+  private todaysDailyReplay(): Replay | null {
+    const today = todayKey();
+    const d = Stats.daily(today);
+    if (!d) return null;
+    return { v: 1, mode: "daily", date: today, config: MODES.daily.build({ date: today }), moves: d.moves, score: d.score, durationMs: d.timeMs };
+  }
+
+  private openReplay(r: Replay, back: () => void = () => { this.renderMenu(); this.show("menu"); }) {
+    const title = r.mode === "daily" ? `Daily #${r.date ? dailyNumber(r.date) : ""}` : (MODES[r.mode]?.name ?? "Replay");
+    this.show("replay");
+    this.replays.open(r, title, back);
+  }
+
+  private openInfo(page: string) {
+    $("#info").hidden = false;
+    document.querySelectorAll<HTMLElement>("#info [data-page]").forEach((p) => (p.hidden = p.dataset.page !== page));
+    document.querySelectorAll<HTMLElement>("#info [data-tab]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === page)));
   }
 
   private async share(score: number, total: number, mode: ModeDef) {
@@ -468,3 +518,9 @@ function shareText(score: number, total: number, mode: ModeDef, withLink: boolea
 const ICON_MUSIC = `<svg viewBox="0 0 24 24" fill="none"><path d="M9 18V6l10-2v12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="16.5" cy="16" r="2.6" fill="currentColor"/></svg>`;
 const ICON_SOUND_ON = `<svg viewBox="0 0 24 24" fill="none"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 const ICON_SOUND_OFF = `<svg viewBox="0 0 24 24" fill="none"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+
+const MODE_LOOK: Record<string, { icon: string; tag: string }> = {
+  classic: { tag: "2:00", icon: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2.4"/><path d="M12 9v4l3 2M9 2h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>` },
+  blitz: { tag: "1:00", icon: `<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>` },
+  zen: { tag: "∞", icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M5 19C5 10 11 5 20 4c-1 9-6 15-15 15z" fill="currentColor"/><path d="M5 19l8-8" stroke="var(--card)" stroke-width="1.8" stroke-linecap="round"/></svg>` },
+};

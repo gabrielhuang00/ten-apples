@@ -28,8 +28,13 @@
 
   <!-- ===================== HOME ===================== -->
   <main id="menu" class="screen" hidden>
-    <header class="topbar">
-      <span id="date-stamp" class="stamp"></span>
+    <header class="nav">
+      <a class="brand" href="#" aria-label="Ten Apples home"><svg><use href="#apple"/></svg><span>Ten Apples</span></a>
+      <nav class="nav-links">
+        <button data-info="how">How to play</button>
+        <button data-info="strategy">Strategy</button>
+        <button data-info="faq">FAQ</button>
+      </nav>
       <div class="toggles">
         <button id="btn-music" class="icon-btn" aria-label="Music"></button>
         <button id="btn-sound" class="icon-btn" aria-label="Sound effects"></button>
@@ -45,6 +50,7 @@
           <div class="demo-apple a3"><svg><use href="#apple"/></svg><b>5</b></div>
         </div>
       </div>
+      <span id="date-stamp" class="stamp"></span>
       <h1 id="title">Ten Apples</h1>
       <p class="tagline">Box apples that add up to 10. Clear the crate.</p>
 
@@ -59,7 +65,10 @@
           <span id="done-tier"></span>
           <span id="next-daily" class="muted"></span>
         </div>
-        <button id="btn-done-share" class="pill">Share</button>
+        <div class="done-actions">
+          <button id="btn-done-share" class="pill">Share</button>
+          <button id="btn-done-replay" class="pill ghost">Replay</button>
+        </div>
       </div>
 
       <dl class="stats">
@@ -80,7 +89,7 @@
       <p id="ad-free-note" class="muted small" hidden>Ad-free forever. Thanks for supporting the game.</p>
     </section>
 
-    <footer class="foot"><button id="btn-how" class="link">How to play</button></footer>
+    <footer class="foot muted small">One new board every day at midnight.</footer>
   </main>
 
   <!-- ===================== GAME ===================== -->
@@ -122,11 +131,39 @@
       <div class="actions">
         <button id="btn-share" class="cta small">Share result</button>
         <button id="btn-again" class="pill">Play again</button>
+        <button id="btn-watch" class="pill">Watch replay</button>
         <button id="btn-menu" class="link">Home</button>
       </div>
       <p id="res-next" class="muted small"></p>
     </div>
     <div id="ad-results" class="ad-slot"></div>
+  </main>
+
+  <!-- ===================== REPLAY ===================== -->
+  <main id="replay" class="screen game" hidden>
+    <div class="hud">
+      <button id="rp-exit" class="icon-btn" aria-label="Close replay">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+      </button>
+      <div class="hud-score">
+        <span id="rp-title" class="hud-label"></span>
+        <span class="hud-num"><span id="rp-score">0</span><small id="rp-total">/170</small></span>
+      </div>
+      <span class="replay-tag">Replay</span>
+    </div>
+    <div class="board-wrap"><canvas id="replay-board"></canvas></div>
+    <div class="rp-controls">
+      <input id="rp-scrub" type="range" min="0" max="120000" step="10" value="0" aria-label="Replay position" />
+      <div class="rp-row">
+        <button id="rp-restart" class="icon-btn" aria-label="Restart">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 12a7 7 0 1 0 2.05-4.95M5 4v4h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="rp-play" class="rp-play" aria-label="Pause"></button>
+        <button id="rp-speed" class="icon-btn rp-speed" aria-label="Playback speed">1×</button>
+        <span id="rp-time" class="rp-time">0:00 / 0:00</span>
+        <button id="rp-link" class="pill">Copy link</button>
+      </div>
+    </div>
   </main>
 
   <!-- ===================== MODALS ===================== -->
@@ -139,17 +176,49 @@
     </div>
   </div>
 
-  <div id="how" class="modal" hidden>
-    <div class="sheet">
-      <div class="row-head"><h2>How to play</h2><button id="btn-how-close" class="icon-btn" aria-label="Close">
-        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></div>
-      <ol class="how">
-        <li><b>Drag a box</b> around apples. Every apple inside counts.</li>
-        <li><b>Make exactly 10.</b> The box turns green, and the apples clear when you let go.</li>
-        <li><b>One point per apple.</b> Clear as many as you can before time runs out. All 170 is a perfect clear.</li>
-      </ol>
-      <p class="muted small">Tip: cleared spaces count as zero, so later boxes can stretch across gaps.</p>
-      <button id="btn-how-play" class="cta small">Got it</button>
+  <div id="info" class="modal" hidden>
+    <div class="sheet info">
+      <div class="row-head">
+        <div class="tabs" role="tablist">
+          <button role="tab" data-tab="how">How to play</button>
+          <button role="tab" data-tab="strategy">Strategy</button>
+          <button role="tab" data-tab="faq">FAQ</button>
+        </div>
+        <button id="btn-info-close" class="icon-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+      </div>
+
+      <section data-page="how">
+        <ol class="how">
+          <li><b>Drag a box</b> around apples. Every apple inside counts.</li>
+          <li><b>Make exactly 10.</b> The box turns green, and the apples clear when you let go.</li>
+          <li><b>One point per apple.</b> Clear as many as you can before time runs out. All 170 is a perfect clear.</li>
+        </ol>
+        <p class="muted small">Cleared spaces count as zero, so later boxes can stretch across gaps. If you just miss an apple or drag past a 10, the game snaps to what you meant and shows a dashed outline before you let go.</p>
+        <button class="cta small" data-close>Got it</button>
+      </section>
+
+      <section data-page="strategy" hidden>
+        <ol class="how">
+          <li><b>Learn the pairs.</b> 1+9, 2+8, 3+7, 4+6 and 5+5 should jump out without counting.</li>
+          <li><b>Look past pairs.</b> Three or four small apples (like 1+2+3+4) also make 10, and every apple is a point.</li>
+          <li><b>Use the gaps.</b> Cleared spaces count as zero, so a box can reach across them to join apples that started far apart.</li>
+          <li><b>Don't strand numbers.</b> A careless clear can leave a lone 9 with no 1 anywhere near it. Glance at what you leave behind.</li>
+          <li><b>Sweep in one direction.</b> Working edge to edge finds more 10s than jumping around the crate.</li>
+          <li><b>Daily is one try.</b> Accuracy beats speed there. Practise speed in Classic and Blitz.</li>
+        </ol>
+      </section>
+
+      <section data-page="faq" hidden>
+        <dl class="faq">
+          <dt>Is it free?</dt><dd>Yes. Optional crate skins can be unlocked, and buying one also removes ads for good.</dd>
+          <dt>When does the daily board change?</dt><dd>At midnight, your local time. Everyone plays the same board that day.</dd>
+          <dt>Can I play the daily board again?</dt><dd>You get one try per day, but you can watch your replay from the results screen and practise in Classic.</dd>
+          <dt>Can every apple be cleared?</dt><dd>A perfect 170 is possible but rare. It takes planning, not just speed.</dd>
+          <dt>Where is my progress saved?</dt><dd>In this browser, on this device. Clearing your browser data resets it. Accounts that sync across devices are on the way.</dd>
+          <dt>Can I share a replay?</dt><dd>Yes. Open a replay and tap Copy link. Anyone with the link can watch the run.</dd>
+        </dl>
+      </section>
     </div>
   </div>
 

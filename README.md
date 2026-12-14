@@ -24,7 +24,8 @@ npm run build:single   # one self-contained HTML file -> dist-single/index.html
 | `src/ads/adService.ts` | All ads go through named slots. A single `ads:removed` check turns all of them off. Never shown during play; interstitials rate-limited. | Plugging a real `AdNetwork` (AdinPlay, Google Ad Manager…). |
 | `src/render/` | Canvas renderer. Rotates the board on portrait screens so apples stay big on phones. | New effects; skin-specific sprites. |
 | `src/input/` | Pointer events, near-miss snapping (`snap.ts`) and fast-drag overshoot rescue (`overshoot.ts`). Tolerances live in `src/config.ts`. | Keyboard or accessibility input. |
-| `src/ui/` | Screens, sound and haptics, local stats. | |
+| `src/ui/` | Screens, sound and haptics, generative music (`music.ts`), local stats, replay viewer (`replayScreen.ts`). | |
+| `src/replay/` | Replays = config + moves. `format.ts` (compact encode/decode + `verifyReplay`), `player.ts` (seekable timeline), `store.ts` (`ReplaySource`: local today, leaderboard server later). Share links use `#replay=<code>`. | Implement `ReplaySource` against the server for leaderboard runs. |
 
 ### Entitlement ids
 - `ads:removed`: no ads, ever

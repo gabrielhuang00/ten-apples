@@ -113,6 +113,13 @@ export class CanvasRenderer {
     return res;
   }
 
+  /** Pixel box (CSS px) covering a logical rect's cells, in the current display orientation. */
+  rectToPixels(rect: Rect): { x0: number; y0: number; x1: number; y1: number } {
+    const L = this.layout;
+    const [dr0, dc0, dr1, dc1] = L.transposed ? [rect.c0, rect.r0, rect.c1, rect.r1] : [rect.r0, rect.c0, rect.r1, rect.c1];
+    return { x0: L.ox + dc0 * L.cell, y0: L.oy + dr0 * L.cell, x1: L.ox + (dc1 + 1) * L.cell, y1: L.oy + (dr1 + 1) * L.cell };
+  }
+
   addPops(indices: number[], values: number[], now: number) {
     indices.forEach((k, i) => this.pops.push({ k, v: values[i], t0: now }));
   }
