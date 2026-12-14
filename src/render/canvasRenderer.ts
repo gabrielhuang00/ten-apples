@@ -55,8 +55,23 @@ export class CanvasRenderer {
   }
 
   /** Pixel drag rectangle -> logical Rect of cells whose CENTRES are inside. */
+  /**
+   * Points past the board's edge count as being on the edge row/column, so a
+   * drag that overshoots the board (or leaves the window) still selects up to
+   * the edge instead of selecting nothing.
+   */
+  clampToBoard(x: number, y: number): [number, number] {
+    const L = this.layout, h = L.cell / 2;
+    return [
+      Math.min(Math.max(x, L.ox + h), L.ox + L.dispCols * L.cell - h),
+      Math.min(Math.max(y, L.oy + h), L.oy + L.dispRows * L.cell - h),
+    ];
+  }
+
   toLogicalRect(x0: number, y0: number, x1: number, y1: number): Rect | null {
     const L = this.layout;
+    [x0, y0] = this.clampToBoard(x0, y0);
+    [x1, y1] = this.clampToBoard(x1, y1);
     const [xa, xb] = [Math.min(x0, x1), Math.max(x0, x1)];
     const [ya, yb] = [Math.min(y0, y1), Math.max(y0, y1)];
     const c0 = Math.max(0, Math.ceil((xa - L.ox) / L.cell - 0.5));
@@ -76,6 +91,8 @@ export class CanvasRenderer {
    */
   snapCandidates(x0: number, y0: number, x1: number, y1: number, tolCells: number): { rect: Rect; cost: number }[] {
     const L = this.layout;
+    [x0, y0] = this.clampToBoard(x0, y0);
+    [x1, y1] = this.clampToBoard(x1, y1);
     const fx = (x: number) => (x - L.ox) / L.cell - 0.5; // position in "centre" units
     const fy = (y: number) => (y - L.oy) / L.cell - 0.5;
     const lo = (v: number) => Math.ceil(v);   // first centre at/after edge

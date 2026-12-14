@@ -11,17 +11,41 @@
  */
 export type Mood = "menu" | "game";
 
+type Note = [step: number, midi: number, beats?: number]; // step 0..7 within the bar (8th notes)
+
 interface Theme {
-  tempo: Record<Mood, number>;    // beats per minute
-  chords: number[][];             // MIDI notes, one chord per bar
-  scale: number[];                // MIDI notes for melody arpeggios
+  tempo: Record<Mood, number>;  // beats per minute
+  chords: number[][];           // MIDI notes, one chord per bar
+  melody: Record<Mood, Note[][]>; // one list of notes per bar
 }
 
+/**
+ * 8-bar phrase in C major: C – G – Am – F | C – F – G – C.
+ * The second half walks home through F → G → C, and the melody lands on
+ * a long C on the final bar, so every loop resolves before it repeats.
+ */
 const ORCHARD: Theme = {
-  tempo: { menu: 76, game: 104 },
-  // C – G – Am – F (I–V–vi–IV), voiced low and warm
-  chords: [[48, 55, 64], [43, 55, 62], [45, 52, 60], [41, 53, 60]],
-  scale: [72, 74, 76, 79, 81, 84, 86, 88],
+  tempo: { menu: 76, game: 100 },
+  chords: [
+    [48, 55, 64], [43, 55, 62], [45, 52, 60], [41, 53, 60],
+    [48, 55, 64], [41, 53, 60], [43, 55, 62], [48, 55, 64],
+  ],
+  melody: {
+    game: [
+      [[0, 76], [4, 79, 1.5], [6, 76]],   // C:  E  G  E
+      [[0, 74, 2], [4, 71, 2]],           // G:  D  B
+      [[0, 72], [2, 76], [4, 81, 2]],     // Am: C  E  A
+      [[0, 77, 2], [4, 72, 2]],           // F:  F  C
+      [[0, 76], [2, 74], [4, 72, 2]],     // C:  E  D  C
+      [[0, 69, 2], [4, 72, 2]],           // F:  A  C
+      [[0, 71], [2, 74], [4, 79, 2]],     // G:  B  D  G   (leading home)
+      [[0, 72, 6]],                       // C:  C, held (resolution)
+    ],
+    menu: [
+      [[0, 76, 3]], [[4, 74, 3]], [[0, 72, 2], [4, 76, 2]], [[0, 77, 3]],
+      [[0, 76, 2], [4, 74, 2]], [[0, 72, 3]], [[0, 71, 2], [4, 74, 2]], [[0, 72, 7]],
+    ],
+  },
 };
 
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
@@ -100,38 +124,27 @@ export class Music {
    * note per beat, with rests) rather than a running arpeggio, so it sits
    * calmly under play. Percussion is a steady soft tick on the backbeat.
    */
+  /**
+   * One 8th-note step. The melody is composed (at most one note per beat,
+   * with rests) and resolves to the tonic at the end of every 8-bar loop.
+   * Percussion is a steady soft tick on the backbeat.
+   */
   private playStep(step: number, t: number) {
     const bars = this.theme.chords.length;
-    const barIdx = Math.floor(step / 8);
-    const bar = barIdx % bars;
+    const bar = Math.floor(step / 8) % bars;
     const pos = step % 8;
     const chord = this.theme.chords[bar];
     const game = this.mood === "game";
     const beat = 60 / (this.theme.tempo[this.mood] * (1 + this.intensity * 0.18));
 
     // Pad: whole chord at the top of each bar (the ambience).
-    if (pos === 0) chord.forEach((n) => this.pad(midi(n), t, beat * 8));
-    // Bass: root on beat 1 (and a softer fifth on beat 3 in game).
-    if (pos === 0) this.pluck(midi(chord[0] - 12), t, 0.4, beat * 1.8, "sine");
-    if (game && pos === 4) this.pluck(midi(chord[0] - 5), t, 0.22, beat * 1.4, "sine");
+    if (pos === 0) chord.forEach((n) => this.pad(midi(n), t, beat * 4.2));
+    // Bass: root on beat 1 (and a softer fifth on beat 3 in game, except the final bar).
+    if (pos === 0) this.pluck(midi(chord[0] - 12), t, 0.4, beat * (bar === bars - 1 ? 3.5 : 1.8), "sine");
+    if (game && pos === 4 && bar !== bars - 1) this.pluck(midi(chord[0] - 5), t, 0.22, beat * 1.4, "sine");
 
-    // Melody: a 4-bar phrase of chord tones, one note per beat at most.
-    // [step in bar, index into scale]. Menu uses fewer notes than game.
-    const PHRASE_GAME = [
-      [[0, 2], [4, 3], [6, 4]],
-      [[0, 1], [4, 0]],
-      [[0, 2], [2, 3], [4, 2]],
-      [[0, 0], [4, 1]],
-    ];
-    const PHRASE_MENU = [[[0, 2]], [[4, 1]], [[0, 2], [4, 3]], [[0, 0]]];
-    const phrase = (game ? PHRASE_GAME : PHRASE_MENU)[barIdx % 4];
-    const note = phrase.find(([p]) => p === pos);
-    if (note) {
-      // Every other pass through the phrase, lift it up a step for variety.
-      const lift = Math.floor(barIdx / 4) % 2;
-      const sc = this.theme.scale;
-      this.bell(midi(sc[(note[1] + lift + bar) % sc.length]), t, game ? 0.13 : 0.1, beat * 2.2);
-    }
+    const note = this.theme.melody[this.mood][bar].find(([p]) => p === pos);
+    if (note) this.bell(midi(note[1]), t, game ? 0.13 : 0.1, beat * (note[2] ?? 1) + beat * 0.8);
 
     // Percussion (game only): soft tick on beats 2 and 4; on every beat near the end.
     if (game && (pos === 2 || pos === 6 || (this.intensity > 0.5 && pos % 2 === 0))) {

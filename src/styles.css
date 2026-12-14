@@ -143,7 +143,7 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 .foot { margin-top: auto; text-align: center; }
 
 /* ---------- Game ---------- */
-.game { height: 100dvh; min-height: 0; padding-left: 10px; padding-right: 10px; gap: 8px; }
+.game { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; height: 100dvh; min-height: 0; padding-left: 10px; padding-right: 10px; gap: 8px; }
 .hud { display: grid; grid-template-columns: 44px 1fr 72px; align-items: center; gap: 8px; }
 .hud-score { display: grid; justify-items: center; }
 .hud-time { display: grid; justify-items: end; }
@@ -223,3 +223,11 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 
 .toast { position: fixed; z-index: 20; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%);
   background: var(--card); color: var(--card-text); padding: 12px 18px; border-radius: 14px; font-weight: 800; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+
+/* Manual share fallback */
+.share-text { width: 100%; font: 700 15px/1.45 var(--font); color: var(--card-text); background: color-mix(in srgb, var(--card-text) 6%, transparent);
+  border: 2px solid color-mix(in srgb, var(--card-text) 14%, transparent); border-radius: 14px; padding: 10px; resize: none; }
+.share-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.share-actions .cta { width: auto; }
+.share-actions .pill { display: grid; place-items: center; text-decoration: none; padding: 0 8px; font-size: 15px;
+  background: color-mix(in srgb, var(--card-text) 9%, transparent); color: var(--card-text); }

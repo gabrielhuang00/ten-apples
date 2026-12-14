@@ -11,6 +11,7 @@ import { AdService } from "../ads/adService";
 import { Feedback } from "./feedback";
 import { Stats } from "./stats";
 import { Music } from "./music";
+import { shareOrCopy } from "./share";
 import { ReplayScreen } from "./replayScreen";
 import { LocalReplays } from "../replay/store";
 import { decodeReplay, type Replay } from "../replay/format";
@@ -473,13 +474,10 @@ export class App {
   }
 
   private async share(score: number, total: number, mode: ModeDef) {
-    const text = shareText(score, total, mode, true);
-    if (navigator.share) {
-      try { await navigator.share({ text }); return; }
-      catch (e) { if ((e as Error)?.name === "AbortError") return; /* blocked: fall through */ }
-    }
-    try { await navigator.clipboard.writeText(text); this.toast("Result copied. Paste it anywhere!"); }
-    catch { this.toast("Couldn't copy result"); }
+    const text = shareText(score, total, mode, false);
+    const url = location.protocol.startsWith("http") ? location.origin : undefined;
+    const out = await shareOrCopy(text, { url });
+    if (out === "copied") this.toast("Result copied. Paste it anywhere!");
   }
 
   private combo(text: string) {

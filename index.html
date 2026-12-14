@@ -222,6 +222,20 @@
     </div>
   </div>
 
+  <div id="sharebox" class="modal" hidden>
+    <div class="sheet">
+      <div class="row-head"><h2>Share</h2><button data-close class="icon-btn" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></div>
+      <p data-status class="muted small"></p>
+      <textarea class="share-text" rows="5" readonly aria-label="Text to share"></textarea>
+      <div class="share-actions">
+        <button data-copy class="cta small">Copy</button>
+        <a data-x class="pill" target="_blank" rel="noopener">Post on X</a>
+        <a data-wa class="pill" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden></div>
   <script type="module" src="/src/main.ts"></script>
 </body>

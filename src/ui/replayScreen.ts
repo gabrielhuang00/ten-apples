@@ -4,6 +4,7 @@ import type { Skin } from "../skins/types";
 import { encodeReplay, type Replay } from "../replay/format";
 import { ReplayPlayer } from "../replay/player";
 import type { Feedback } from "./feedback";
+import { shareOrCopy } from "./share";
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const SPEEDS = [1, 2, 4, 0.5];
@@ -128,8 +129,8 @@ export class ReplayScreen {
     if (!this.player) return;
     const base = location.protocol.startsWith("http") ? `${location.origin}${location.pathname}` : "";
     const url = `${base}#replay=${encodeReplay(this.player.replay)}`;
-    try { await navigator.clipboard.writeText(url); this.toast("Replay link copied"); }
-    catch { this.toast("Couldn't copy link"); }
+    const out = await shareOrCopy(url, { preferCopy: true });
+    if (out === "copied") this.toast("Replay link copied");
   }
 }
 
