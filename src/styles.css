@@ -53,7 +53,7 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 .cta.played { background: color-mix(in srgb, var(--text) 16%, transparent); color: var(--text); box-shadow: none; }
 
 /* ---------- Home ---------- */
-#menu { max-width: 620px; gap: 26px; }
+#menu { max-width: 620px; gap: 20px; }
 /* Header bar */
 .nav { display: flex; align-items: center; gap: 6px; margin: 0 -4px; padding: 6px 4px;
   border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
@@ -75,7 +75,7 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 .cta-sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
 
 /* The hero shows the rule itself: a box around 3 + 7 lighting up as 10 */
-.hero-art { width: min(280px, 72vw); aspect-ratio: 1.55; position: relative; }
+.hero-art { width: min(250px, 58vw); aspect-ratio: 1.55; position: relative; }
 .demo { position: absolute; inset: 0; }
 .demo-apple { position: absolute; width: 31%; aspect-ratio: 1; animation: bob 3.2s ease-in-out infinite; }
 .demo-apple svg { width: 100%; height: 100%; filter: drop-shadow(0 8px 10px rgba(0,0,0,.3)); }
@@ -92,45 +92,49 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 
 .daily-done { width: min(420px, 100%); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
   background: var(--card); color: var(--card-text); border-radius: 20px; padding: 14px 16px; text-align: left; margin-top: 6px; }
-.done-score { font: 400 40px/1 var(--display); color: var(--cta); }
+.done-score { font: 400 40px/1 var(--display); color: var(--cta); cursor: pointer; }
 .done-score small { font-size: 16px; color: var(--card-muted); }
 .done-meta { display: grid; font-weight: 800; }
 .done-meta .muted { color: var(--card-muted); font-weight: 600; font-size: 14px; }
-.done-actions { display: grid; gap: 6px; }
+.done-actions { display: grid; gap: 5px; }
 .daily-done .pill { background: var(--cta); color: var(--cta-text); min-height: 40px; padding: 0 16px; }
 .daily-done .pill.ghost { background: color-mix(in srgb, var(--card-text) 9%, transparent); color: var(--card-text); }
 
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(420px, 100%); margin: 14px 0 0; gap: 8px; }
-.stats div { background: color-mix(in srgb, var(--text) 9%, transparent); border-radius: 16px; padding: 10px 6px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(420px, 100%); margin: 8px 0 0; gap: 8px; }
+.stats div { background: color-mix(in srgb, var(--text) 9%, transparent); border-radius: 14px; padding: 6px; }
 .stats dt { font-size: 12px; color: var(--muted); font-weight: 700; }
-.stats dd { margin: 0; font: 400 26px/1.1 var(--display); color: var(--text); }
+.stats dd { margin: 0; font: 400 22px/1.1 var(--display); color: var(--text); }
 .stats dd.hot { color: var(--gold); }
 
-.more h2 { font-size: 22px; margin: 0 0 10px; }
+.more h2 { font-size: 20px; margin: 0 0 8px; }
 .row-head { display: flex; justify-content: space-between; align-items: center; }
 .row-head h2 { margin: 0; }
-.mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-/* Each mode is a little crate: wooden frame around a cream label */
-.mode { position: relative; padding: 7px; border-radius: 18px; text-align: left; background: var(--frame);
-  box-shadow: inset 0 0 0 2px var(--frame-dark), 0 5px 0 var(--frame-dark), 0 12px 22px rgba(0,0,0,.25); transition: transform .08s, box-shadow .08s; }
+.mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* Each mode is a little crate: wooden frame around a cream label. Kept compact
+   so the home screen doesn't need much scrolling. */
+.mode { position: relative; padding: 5px; border-radius: 16px; text-align: left; background: var(--frame);
+  box-shadow: inset 0 0 0 2px var(--frame-dark), 0 4px 0 var(--frame-dark), 0 10px 18px rgba(0,0,0,.22); transition: transform .08s, box-shadow .08s; }
 .mode:hover { transform: translateY(-2px); }
-.mode:active { transform: translateY(3px); box-shadow: inset 0 0 0 2px var(--frame-dark), 0 2px 0 var(--frame-dark); }
-.mode::before, .mode::after { content: ""; position: absolute; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: var(--frame-dark); }
-.mode::before { left: 10px; } .mode::after { right: 10px; }
-.mode .label { display: grid; gap: 4px; align-content: start; height: 100%; min-height: 132px; padding: 14px 12px 12px; border-radius: 12px;
-  background: var(--card); color: var(--card-text); }
-.mode-icon { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--cta); color: var(--cta-text); margin-bottom: 4px; }
-.mode-icon svg { width: 22px; height: 22px; }
-.mode-tag { position: absolute; top: 18px; right: 16px; font: 400 15px/1 var(--display); color: var(--cta);
-  border: 2px dashed currentColor; border-radius: 8px; padding: 4px 6px; transform: rotate(6deg); }
-.mode-name { font: 400 22px/1.1 var(--display); }
-.mode-sub { font-size: 13px; color: var(--card-muted); line-height: 1.35; }
-.mode-best { margin-top: auto; padding-top: 6px; font-size: 13px; font-weight: 800; color: var(--cta); }
-@media (max-width: 420px) {
-  .mode-grid { grid-template-columns: minmax(0, 1fr); }
-  .mode .label { min-height: 0; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
-  .mode-icon { grid-row: span 2; margin: 0; }
-  .mode-best { grid-column: 2; padding-top: 0; }
+.mode:active { transform: translateY(3px); box-shadow: inset 0 0 0 2px var(--frame-dark), 0 1px 0 var(--frame-dark); }
+.mode .label { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; height: 100%;
+  padding: 10px 12px; border-radius: 11px; background: var(--card); color: var(--card-text); }
+.mode-icon { grid-row: span 2; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--cta); color: var(--cta-text); }
+.mode-icon svg { width: 20px; height: 20px; }
+.mode-tag { position: absolute; top: 12px; right: 12px; font: 400 13px/1 var(--display); color: var(--cta);
+  border: 2px dashed currentColor; border-radius: 7px; padding: 3px 5px; transform: rotate(6deg); }
+.mode-name { font: 400 19px/1.1 var(--display); padding-right: 40px; }
+.mode-sub { font-size: 13px; color: var(--card-muted); line-height: 1.3; }
+.mode-best { grid-column: 2; font-size: 12px; font-weight: 800; color: var(--cta); }
+/* Phones: three small tiles in a row */
+@media (max-width: 560px) {
+  .mode-grid { gap: 8px; }
+  .mode .label { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 10px 6px 8px; row-gap: 4px; }
+  .mode-icon { grid-row: auto; width: 34px; height: 34px; }
+  .mode-name { padding-right: 0; font-size: 17px; }
+  .mode-sub { display: none; }
+  .mode-best { grid-column: 1; }
+  .mode-tag { top: 8px; right: 8px; font-size: 11px; padding: 2px 4px; }
+  .mode-grid.two .mode-sub { display: block; font-size: 12px; }
 }
 
 .skins { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
@@ -238,8 +242,8 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 
 /* ---------- Online ---------- */
 .mode-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 420px) { .mode-grid.two { grid-template-columns: minmax(0, 1fr); } }
-.join { display: flex; gap: 8px; margin-top: 12px; }
+
+.join { display: flex; gap: 8px; margin-top: 10px; }
 .join input, .text-input { flex: 1; min-height: 48px; border-radius: 14px; border: 2px solid color-mix(in srgb, var(--text) 20%, transparent);
   background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 400 20px var(--display); letter-spacing: .12em; padding: 0 14px; text-transform: uppercase; }
 .join input::placeholder { letter-spacing: .02em; text-transform: none; color: var(--muted); font: 600 16px var(--font); }

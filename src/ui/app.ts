@@ -51,6 +51,8 @@ export class App {
   private music = new Music();
   private lastResult = { score: 0, total: 170 };
   private lastReplay: Replay | null = null;
+  /** A replay of today's daily after the official run: fun, but it never counts. */
+  private practice = false;
   private dragStartT = 0;
   private replays!: ReplayScreen;
   private online!: Online;
@@ -121,7 +123,14 @@ export class App {
     };
     $("#btn-quit").onclick = () => { if (this.versus) { this.versus = null; this.online.leave(); } this.endGame(true); };
     $("#btn-finish").onclick = () => this.endGame(false);
-    $("#btn-again").onclick = () => { this.ads.show("between_rounds"); this.start(this.mode); };
+    $("#btn-again").onclick = () => {
+      this.ads.show("between_rounds");
+      if (this.mode.id === "daily") return this.startDailyPractice();
+      this.start(this.mode);
+    };
+    $("#btn-done-again").onclick = () => this.startDailyPractice();
+    // Tapping the score on the result card opens the full result screen.
+    $(".done-score").onclick = () => { const d = Stats.daily(todayKey()); if (d) this.showDailyResult(d.score, d.total); };
     $("#btn-menu").onclick = () => { if (this.online.inRoom) this.online.leave(); else { this.renderMenu(); this.show("menu"); } };
     $("#btn-rematch").onclick = () => this.online.rematch();
     $("#btn-leaderboard").onclick = () => this.openLeaderboard();
@@ -196,6 +205,7 @@ export class App {
     // Main call to action: today's board, or today's result if already played
     const cta = $("#btn-daily");
     cta.classList.toggle("played", !!done);
+    cta.hidden = !!done; // once played, the result card below takes its place
     $("#cta-label").textContent = done ? "See today's result" : "Play today's board";
     $("#cta-sub").textContent = done ? "" : "2 minutes · same board for everyone · one try";
     $("#daily-done").hidden = !done;
@@ -315,8 +325,15 @@ export class App {
   }
 
   // ---------- gameplay ----------
+  private startDailyPractice() {
+    this.start(MODES.daily);
+    this.practice = true;
+    $("#hud-mode").textContent = `Daily #${dailyNumber()} · practice`;
+  }
+
   private start(mode: ModeDef, config?: GameConfig, startsIn = 0) {
     this.mode = mode;
+    this.practice = false;
     if (!config) this.versus = null;
     this.state = createGame(config ?? mode.build());
     this.streak = 0;
@@ -480,13 +497,14 @@ export class App {
     this.fx.end();
     const total = s.cells.length;
     const prevBest = Stats.best(this.mode.id);
-    const isBest = this.versus ? false : Stats.record(this.mode.id, s.score);
+    const counts = !this.versus && !this.practice; // practice runs of the daily never count
+    const isBest = counts ? Stats.record(this.mode.id, s.score) : false;
     this.lastReplay = {
       v: 1, mode: this.mode.id, config: s.config, moves: s.moves.slice(), score: s.score, durationMs: s.endedAt,
       ...(this.mode.id === "daily" ? { date: todayKey() } : {}),
     };
-    LocalReplays.record(this.lastReplay);
-    if (this.mode.id === "daily") {
+    if (!this.practice) LocalReplays.record(this.lastReplay);
+    if (this.mode.id === "daily" && !this.practice) {
       Stats.saveDaily({ date: todayKey(), score: s.score, total, timeMs: s.endedAt, moves: s.moves });
       void this.submitDaily(this.lastReplay);
     }
@@ -505,7 +523,9 @@ export class App {
     $("#res-preview").textContent = shareText(score, total, this.mode, false);
     $("#res-preview").hidden = !!this.versus;
     const v = this.versus?.result ? this.versus : null;
-    $("#btn-again").hidden = daily || !!this.versus;
+    $("#btn-again").hidden = !!this.versus;
+    $("#btn-again").textContent = daily ? "Play again (practice)" : "Play again";
+    const official = daily ? Stats.daily(todayKey()) : null;
     $("#btn-rematch").hidden = !v;
     $("#btn-share").className = v ? "pill" : "cta small"; // in 1v1, Rematch is the main action
     $("#btn-leaderboard").hidden = !daily;
@@ -528,6 +548,15 @@ export class App {
     }
     $("#btn-watch").hidden = !this.lastReplay || this.lastReplay.moves.length === 0;
     $("#res-next").textContent = daily ? `${this.renderCountdown()}. Come back tomorrow.` : "";
+    if (this.practice) {
+      $("#res-mode").textContent = `Daily #${dailyNumber()} · practice`;
+      $("#res-prev").textContent = official ? `Practice only. Your official score is ${official.score}.` : "Practice only.";
+      $("#res-rank").hidden = true;
+      $("#res-preview").hidden = true;
+      $("#btn-share").hidden = true;
+    } else {
+      $("#btn-share").hidden = false;
+    }
     this.show("results");
     // Count up the score and fill the meter
     const el = $("#res-score"), meter = $("#res-meter");
@@ -545,6 +574,8 @@ export class App {
 
   private showDailyResult(score: number, total: number) {
     this.mode = MODES.daily;
+    this.practice = false;
+    this.versus = null;
     this.lastReplay = this.todaysDailyReplay();
     this.showResults(score, total, false);
   }

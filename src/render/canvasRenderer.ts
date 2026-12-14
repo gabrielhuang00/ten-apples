@@ -25,6 +25,7 @@ export class CanvasRenderer {
   private pops: Pop[] = [];
   private floats: Float[] = [];
   private shake = { t0: 0 };
+  private measured: [number, number] = [-1, -1]; // canvas client size at the last resize()
 
   constructor(private canvas: HTMLCanvasElement, public skin: Skin) {
     this.ctx = canvas.getContext("2d")!;
@@ -32,6 +33,7 @@ export class CanvasRenderer {
 
   resize(state: GameState) {
     const rect = this.canvas.getBoundingClientRect();
+    this.measured = [this.canvas.clientWidth, this.canvas.clientHeight];
     this.dpr = Math.min(window.devicePixelRatio || 1, 3);
     this.canvas.width = Math.round(rect.width * this.dpr);
     this.canvas.height = Math.round(rect.height * this.dpr);
@@ -153,6 +155,12 @@ export class CanvasRenderer {
   }
 
   draw(state: GameState, drag: { x0: number; y0: number; x1: number; y1: number } | null, sel: { rect: Rect | null; sum: number; snapped?: boolean }, now: number) {
+    // The canvas can change size without a window resize: a web font finishing
+    // loading (taller score bar), the 1v1 score bars appearing, the mobile
+    // address bar collapsing. Re-measure whenever its on-screen size differs
+    // from the layout, or drags would map to the wrong apples (worst at the
+    // bottom of the board, furthest from the top edge).
+    if (this.canvas.clientWidth !== this.measured[0] || this.canvas.clientHeight !== this.measured[1]) this.resize(state);
     const { ctx, skin } = this;
     const L = this.layout;
     const C = skin.colors;
