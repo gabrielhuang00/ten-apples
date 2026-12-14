@@ -12,6 +12,12 @@ import { Feedback } from "./feedback";
 import { Stats } from "./stats";
 import { Music } from "./music";
 import { shareOrCopy } from "./share";
+import { Online } from "./online";
+import { Api, serverAvailable } from "../net/api";
+import { getPlayer } from "../net/identity";
+import { encodeReplay } from "../replay/format";
+import type { GameConfig } from "../core/types";
+import type { ServerMsg } from "../net/protocol";
 import { ReplayScreen } from "./replayScreen";
 import { LocalReplays } from "../replay/store";
 import { decodeReplay, type Replay } from "../replay/format";
@@ -47,6 +53,8 @@ export class App {
   private lastReplay: Replay | null = null;
   private dragStartT = 0;
   private replays!: ReplayScreen;
+  private online!: Online;
+  private versus: { oppName: string; me: number; opp: number; result: Extract<ServerMsg, { t: "end" }> | null; myId: string } | null = null;
 
   constructor() {
     let saved = "orchard";
@@ -57,6 +65,15 @@ export class App {
     this.applySkinCss();
     this.ent.onChange(() => { this.renderMenu(); this.renderShop(); });
     this.replays = new ReplayScreen(this.skin, this.fx, (m) => this.toast(m));
+    this.online = new Online({
+      show: (sc) => this.show(sc),
+      toast: (m) => this.toast(m),
+      startOnlineGame: (c, ms, n) => this.startOnline(c, ms, n),
+      onlineScore: (me, opp) => this.onlineScore(me, opp),
+      onlineEnd: (m, id) => this.onlineEnd(m, id),
+      backToMenu: () => { this.versus = null; this.renderMenu(); this.show("menu"); },
+    });
+    void this.online.init();
     this.bind();
     this.spawnLeaves();
     this.renderMenu();
@@ -75,8 +92,8 @@ export class App {
   }
 
   // ---------- screens ----------
-  private show(id: "menu" | "game" | "results" | "replay") {
-    for (const s of ["menu", "game", "results", "replay"]) $(`#${s}`).hidden = s !== id;
+  private show(id: "menu" | "game" | "results" | "replay" | "lobby") {
+    for (const s of ["menu", "game", "results", "replay", "lobby"]) $(`#${s}`).hidden = s !== id;
     this.music.setMood(id === "game" ? "game" : "menu");
     window.scrollTo(0, 0);
   }
@@ -102,10 +119,15 @@ export class App {
       const done = Stats.daily(todayKey());
       if (done) this.share(done.score, done.total, MODES.daily);
     };
-    $("#btn-quit").onclick = () => this.endGame(true);
+    $("#btn-quit").onclick = () => { if (this.versus) { this.versus = null; this.online.leave(); } this.endGame(true); };
     $("#btn-finish").onclick = () => this.endGame(false);
     $("#btn-again").onclick = () => { this.ads.show("between_rounds"); this.start(this.mode); };
-    $("#btn-menu").onclick = () => { this.renderMenu(); this.show("menu"); };
+    $("#btn-menu").onclick = () => { if (this.online.inRoom) this.online.leave(); else { this.renderMenu(); this.show("menu"); } };
+    $("#btn-rematch").onclick = () => this.online.rematch();
+    $("#btn-leaderboard").onclick = () => this.openLeaderboard();
+    $("#btn-done-board").onclick = () => this.openLeaderboard();
+    $("#btn-board-close").onclick = () => ($("#boardbox").hidden = true);
+    $("#boardbox").addEventListener("click", (e) => { if (e.target === $("#boardbox")) $("#boardbox").hidden = true; });
     $("#btn-shop").onclick = () => this.openShop();
     $("#btn-shop-close").onclick = () => ($("#shop").hidden = true);
     document.querySelectorAll<HTMLElement>("[data-info]").forEach((b) => (b.onclick = () => this.openInfo(b.dataset.info!)));
@@ -181,6 +203,13 @@ export class App {
       $("#done-score").textContent = String(done.score);
       $("#done-tier").textContent = tierFor(done.score, done.total);
       this.renderCountdown();
+      void serverAvailable().then((ok) => {
+        const b = $("#btn-done-board");
+        b.hidden = !ok;
+        if (!ok) return;
+        b.textContent = "Leaderboard";
+        Api.dailyTop(today, getPlayer().id).then((d) => { if (d.you) b.textContent = `#${d.you.rank} of ${d.total} · Leaderboard`; }).catch(() => {});
+      });
     }
 
     const streak = Stats.streak(today);
@@ -286,9 +315,10 @@ export class App {
   }
 
   // ---------- gameplay ----------
-  private start(mode: ModeDef) {
+  private start(mode: ModeDef, config?: GameConfig, startsIn = 0) {
     this.mode = mode;
-    this.state = createGame(mode.build());
+    if (!config) this.versus = null;
+    this.state = createGame(config ?? mode.build());
     this.streak = 0;
     this.lastTickSec = -1;
     this.drag = null;
@@ -301,15 +331,48 @@ export class App {
     $("#hud-score").textContent = "0";
     this.show("game");
     this.renderer.resize(this.state);
-    this.startPerf = performance.now();
-    this.state.startedAt = Date.now();
+    this.startPerf = performance.now() + startsIn; // online games start after a synced countdown
+    this.state.startedAt = Date.now() + startsIn;
+    $("#versus").hidden = !this.versus;
+    $("#countdown").hidden = true;
+    if (this.versus) { $("#vs-opp-name").textContent = this.versus.oppName; this.paintVersus(); }
     cancelAnimationFrame(this.raf);
     const loop = () => { this.frame(); if (this.state && this.state.endedAt === null) this.raf = requestAnimationFrame(loop); };
     this.raf = requestAnimationFrame(loop);
   }
 
   private now() { return performance.now() - this.startPerf; }
-  private playing() { return !!this.state && !isOver(this.state, this.now()); }
+  private playing() { return !!this.state && this.now() >= 0 && !isOver(this.state, this.now()); }
+
+  // ---------- online 1v1 ----------
+  private startOnline(config: GameConfig, startsIn: number, oppName: string) {
+    this.versus = { oppName, me: 0, opp: 0, result: null, myId: getPlayer().id };
+    this.start(ONLINE_MODE, config, Math.max(0, startsIn));
+  }
+
+  private onlineScore(me: number | null, opp: number | null) {
+    if (!this.versus) return;
+    if (me !== null) this.versus.me = me;
+    if (opp !== null) this.versus.opp = opp;
+    this.paintVersus();
+  }
+
+  private paintVersus() {
+    const v = this.versus!, total = this.state?.cells.length ?? 170;
+    const mine = Math.max(v.me, this.state?.score ?? 0);
+    $("#vs-you").style.width = `${(mine / total) * 100}%`;
+    $("#vs-opp").style.width = `${(v.opp / total) * 100}%`;
+    $("#vs-you-n").textContent = String(mine);
+    $("#vs-opp-n").textContent = String(v.opp);
+  }
+
+  private onlineEnd(msg: Extract<ServerMsg, { t: "end" }>, myId: string) {
+    if (!this.versus) return;
+    this.versus.result = msg;
+    this.versus.myId = myId;
+    if (this.state && this.state.endedAt === null) this.endGame(false);
+    else this.showResults(this.state?.score ?? 0, this.state?.cells.length ?? 170, false);
+  }
 
   /**
    * Fast flicks can jump past a valid 10 between two pointer events, so we
@@ -365,6 +428,11 @@ export class App {
       if (res.cleared.length >= 5) this.combo(`${res.cleared.length}-apple clear!`);
       else if (this.streak >= 2 && this.streak % 2 === 0) this.combo(`Combo ×${this.streak + 1}`);
       $("#hud-score").textContent = String(s.score);
+      if (this.versus) {
+        this.online.room?.send({ t: "move", move: s.moves[s.moves.length - 1] });
+        this.paintVersus();
+        if (s.endedAt !== null) return; // perfect clear: the server announces the result
+      }
       if (s.endedAt !== null) return this.endGame(false); // perfect clear
       if (s.config.timeLimitMs === null && !hasAnyMove(s)) return this.endGame(false);
     } else if (res.sum > 0) {
@@ -378,6 +446,11 @@ export class App {
     if (!s) return;
     const t = this.now();
     const limit = s.config.timeLimitMs;
+    const cd = $("#countdown");
+    if (t < 0) {
+      const n = String(Math.ceil(-t / 1000));
+      if (cd.hidden || cd.textContent !== n) { cd.hidden = false; cd.innerHTML = `<span>${n}</span>`; this.fx.tick(); }
+    } else if (!cd.hidden) { cd.hidden = true; this.combo("Go!"); }
     if (limit !== null) {
       const left = Math.max(0, limit - t);
       const bar = $("#timer-fill");
@@ -388,7 +461,8 @@ export class App {
       const sec = Math.ceil(left / 1000);
       $("#hud-time").textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
       if (left < 5_000 && sec !== this.lastTickSec) { this.lastTickSec = sec; this.fx.tick(); }
-      if (left <= 0) return this.endGame(false);
+      if (left <= 0 && !this.versus) return this.endGame(false);
+      if (left <= 0 && this.versus && !this.versus.result && $("#combo").textContent !== "Time! Waiting for result…") this.combo("Time! Waiting for result…");
     } else {
       $("#hud-time").textContent = "∞";
     }
@@ -406,7 +480,7 @@ export class App {
     this.fx.end();
     const total = s.cells.length;
     const prevBest = Stats.best(this.mode.id);
-    const isBest = Stats.record(this.mode.id, s.score);
+    const isBest = this.versus ? false : Stats.record(this.mode.id, s.score);
     this.lastReplay = {
       v: 1, mode: this.mode.id, config: s.config, moves: s.moves.slice(), score: s.score, durationMs: s.endedAt,
       ...(this.mode.id === "daily" ? { date: todayKey() } : {}),
@@ -414,7 +488,7 @@ export class App {
     LocalReplays.record(this.lastReplay);
     if (this.mode.id === "daily") {
       Stats.saveDaily({ date: todayKey(), score: s.score, total, timeMs: s.endedAt, moves: s.moves });
-      // TODO(backend): POST {config.seed, moves} -> server replays with engine.replay() and ranks it.
+      void this.submitDaily(this.lastReplay);
     }
     this.showResults(s.score, total, isBest, prevBest);
   }
@@ -429,7 +503,29 @@ export class App {
     $("#res-best").hidden = !isBest || score === total;
     $("#res-prev").textContent = isBest && prevBest > 0 ? `Previous best ${prevBest}` : (!isBest && Stats.best(this.mode.id) ? `Best ${Stats.best(this.mode.id)}` : "");
     $("#res-preview").textContent = shareText(score, total, this.mode, false);
-    $("#btn-again").hidden = daily;
+    $("#res-preview").hidden = !!this.versus;
+    const v = this.versus?.result ? this.versus : null;
+    $("#btn-again").hidden = daily || !!this.versus;
+    $("#btn-rematch").hidden = !v;
+    $("#btn-share").className = v ? "pill" : "cta small"; // in 1v1, Rematch is the main action
+    $("#btn-leaderboard").hidden = !daily;
+    $("#res-rank").hidden = !daily || !$("#res-rank").textContent;
+    $("#res-versus").hidden = !v;
+    if (v?.result) {
+      const r = v.result;
+      $("#res-mode").textContent = `1v1 vs ${v.oppName}`;
+      $("#res-tier").textContent = r.winner === null ? "It's a draw" : r.winner === v.myId ? "You win!" : "You lost";
+      $("#res-versus").innerHTML = "";
+      for (const p of r.results) {
+        const row = document.createElement("div");
+        if (p.id === r.winner) row.className = "win";
+        const n = document.createElement("span"); n.textContent = p.id === v.myId ? `${p.name} (you)` : p.name;
+        const sc = document.createElement("b"); sc.textContent = String(p.score);
+        row.append(n, sc);
+        $("#res-versus").appendChild(row);
+      }
+      if (r.reason === "cleared") $("#res-prev").textContent = "Board cleared!";
+    }
     $("#btn-watch").hidden = !this.lastReplay || this.lastReplay.moves.length === 0;
     $("#res-next").textContent = daily ? `${this.renderCountdown()}. Come back tomorrow.` : "";
     this.show("results");
@@ -465,6 +561,58 @@ export class App {
     const title = r.mode === "daily" ? `Daily #${r.date ? dailyNumber(r.date) : ""}` : (MODES[r.mode]?.name ?? "Replay");
     this.show("replay");
     this.replays.open(r, title, back);
+  }
+
+  /** Send today's run to the leaderboard (asks for a name the first time; skipping posts as "Player"). */
+  private async submitDaily(r: Replay) {
+    $("#res-rank").textContent = ""; $("#res-rank").hidden = true;
+    if (!(await serverAvailable())) return;
+    const send = async () => {
+      try {
+        const res = await Api.submitDaily(r.date!, getPlayer(), encodeReplay(r));
+        if (res.ok && res.rank) {
+          $("#res-rank").textContent = `You're #${res.rank} of ${res.total} today`;
+          if (!$("#results").hidden && this.mode.id === "daily") $("#res-rank").hidden = false;
+        }
+      } catch { /* offline: the result is still saved on this device */ }
+    };
+    if (getPlayer().named) return send();
+    this.online.askName(() => void send(), true);
+  }
+
+  private async openLeaderboard() {
+    const date = todayKey();
+    $("#boardbox").hidden = false;
+    $("#board-title").textContent = `Daily #${dailyNumber(date)} leaderboard`;
+    $("#board-status").textContent = "Loading…";
+    $("#board-list").innerHTML = "";
+    try {
+      const data = await Api.dailyTop(date, getPlayer().id);
+      $("#board-status").textContent = data.total ? `${data.total} player${data.total === 1 ? "" : "s"} today` : "No runs yet today. Be the first!";
+      const rows = [...data.entries];
+      if (data.you && !rows.some((e) => e.you)) rows.push(data.you);
+      for (const e of rows) {
+        const li = document.createElement("li");
+        if (e.you) li.className = "you";
+        li.innerHTML = `<span class="rk">${e.rank}</span><span class="nm"></span><span class="sc">${e.score}</span>`;
+        (li.querySelector(".nm") as HTMLElement).textContent = e.you ? `${e.name} (you)` : e.name;
+        const watch = document.createElement("button");
+        watch.className = "pill"; watch.textContent = "Watch";
+        watch.onclick = async () => {
+          try {
+            const { name, replay } = await Api.dailyReplay(date, e.replayId);
+            const r = decodeReplay(replay);
+            if (!r) return this.toast("That replay couldn't be verified");
+            $("#boardbox").hidden = true;
+            this.openReplay({ ...r, player: name }, () => { this.renderMenu(); this.show("menu"); });
+          } catch { this.toast("Couldn't load that replay"); }
+        };
+        li.appendChild(watch);
+        $("#board-list").appendChild(li);
+      }
+    } catch {
+      $("#board-status").textContent = "Couldn't load the leaderboard. Check your connection.";
+    }
   }
 
   private openInfo(page: string) {
@@ -522,3 +670,6 @@ const MODE_LOOK: Record<string, { icon: string; tag: string }> = {
   blitz: { tag: "1:00", icon: `<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>` },
   zen: { tag: "∞", icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M5 19C5 10 11 5 20 4c-1 9-6 15-15 15z" fill="currentColor"/><path d="M5 19l8-8" stroke="var(--card)" stroke-width="1.8" stroke-linecap="round"/></svg>` },
 };
+
+/** Pseudo-mode for 1v1 games (its config comes from the server). */
+const ONLINE_MODE: ModeDef = { id: "online", name: "1v1", blurb: "", ranked: true, build: () => MODES.classic.build() };

@@ -1,10 +1,26 @@
-// Cloudflare deployment: serves the static Vite build from ./dist.
-// Later, multiplayer (Workers + Durable Objects) can be added to this same project.
+// Cloudflare deployment: one Worker serves the static game (./dist) and the
+// multiplayer API under /api/* (Durable Objects for rooms, matchmaking and
+// daily leaderboards). Deployed automatically from GitHub on every push.
 {
   "name": "ten-apples",
+  "main": "server/worker.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOM", "class_name": "Room" },
+      { "name": "MATCH", "class_name": "Matchmaker" },
+      { "name": "DAILY", "class_name": "DailyBoard" }
+    ]
+  },
+  // SQLite-backed Durable Objects (available on the free plan).
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room", "Matchmaker", "DailyBoard"] }
+  ],
+  "observability": { "enabled": true }
 }

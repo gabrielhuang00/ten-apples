@@ -64,6 +64,7 @@
         <div class="done-meta">
           <span id="done-tier"></span>
           <span id="next-daily" class="muted"></span>
+          <button id="btn-done-board" class="link-inline" hidden></button>
         </div>
         <div class="done-actions">
           <button id="btn-done-share" class="pill">Share</button>
@@ -76,6 +77,24 @@
         <div><dt>Best daily</dt><dd id="stat-best">–</dd></div>
         <div><dt>Played</dt><dd id="stat-played">0</dd></div>
       </dl>
+    </section>
+
+    <section id="online" class="more" hidden>
+      <div class="row-head"><h2>Play online</h2><button id="btn-name" class="link"></button></div>
+      <div class="mode-grid two">
+        <button id="btn-quick" class="mode"><span class="label">
+          <span class="mode-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><circle cx="16" cy="16" r="3.2" fill="currentColor"/><path d="M11 11l2 2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+          <span class="mode-name">Quick match</span><span class="mode-sub">Race a random player on the same board.</span></span>
+          <span class="mode-tag">1v1</span></button>
+        <button id="btn-friend" class="mode"><span class="label">
+          <span class="mode-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M10 14a4 4 0 0 1 0-5.66l2.34-2.34a4 4 0 0 1 5.66 5.66L17 12.66M14 10a4 4 0 0 1 0 5.66l-2.34 2.34a4 4 0 0 1-5.66-5.66L7 11.34" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+          <span class="mode-name">Play a friend</span><span class="mode-sub">Get a link, send it, race head to head.</span></span>
+          <span class="mode-tag">Link</span></button>
+      </div>
+      <form id="join-form" class="join">
+        <input id="join-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Room code" aria-label="Room code" />
+        <button class="pill" type="submit">Join</button>
+      </form>
     </section>
 
     <section class="more">
@@ -108,9 +127,14 @@
       </div>
     </div>
     <div id="timer" class="timer"><div id="timer-fill"></div></div>
+    <div id="versus" class="versus" hidden>
+      <div class="vs-row you"><span class="vs-name">You</span><div class="vs-bar"><i id="vs-you"></i></div><b id="vs-you-n">0</b></div>
+      <div class="vs-row opp"><span id="vs-opp-name" class="vs-name">Them</span><div class="vs-bar"><i id="vs-opp"></i></div><b id="vs-opp-n">0</b></div>
+    </div>
     <div class="board-wrap">
       <canvas id="board"></canvas>
       <div id="combo" class="combo" aria-live="polite"></div>
+      <div id="countdown" class="countdown" hidden></div>
     </div>
     <button id="btn-finish" class="pill finish" hidden>I'm done</button>
   </main>
@@ -127,11 +151,15 @@
         <span id="res-best" class="badge" hidden>New personal best</span>
         <span id="res-prev" class="muted small"></span>
       </div>
+      <div id="res-versus" class="res-versus" hidden></div>
+      <p id="res-rank" class="res-rank" hidden></p>
       <pre id="res-preview" class="share-preview"></pre>
       <div class="actions">
+        <button id="btn-rematch" class="cta small" hidden>Rematch</button>
         <button id="btn-share" class="cta small">Share result</button>
         <button id="btn-again" class="pill">Play again</button>
         <button id="btn-watch" class="pill">Watch replay</button>
+        <button id="btn-leaderboard" class="pill" hidden>Leaderboard</button>
         <button id="btn-menu" class="link">Home</button>
       </div>
       <p id="res-next" class="muted small"></p>
@@ -166,7 +194,44 @@
     </div>
   </main>
 
+  <!-- ===================== LOBBY ===================== -->
+  <main id="lobby" class="screen results" hidden>
+    <div class="result-card lobby">
+      <span id="lobby-kind" class="stamp">Play a friend</span>
+      <h2 id="lobby-title" class="tier">Room</h2>
+      <div id="lobby-code-wrap" class="code-wrap">
+        <span class="muted small">Room code</span>
+        <span id="lobby-code" class="room-code"></span>
+        <button id="btn-invite" class="cta small">Send invite link</button>
+      </div>
+      <p id="lobby-status" class="muted"></p>
+      <ul id="lobby-players" class="players"></ul>
+      <div class="actions">
+        <button id="btn-ready" class="cta small" hidden>I'm ready</button>
+        <button id="btn-lobby-leave" class="link">Leave</button>
+      </div>
+    </div>
+  </main>
+
   <!-- ===================== MODALS ===================== -->
+  <div id="namebox" class="modal" hidden>
+    <form id="name-form" class="sheet">
+      <div class="row-head"><h2>Your name</h2></div>
+      <p class="muted small">Shown to opponents and on the daily leaderboard.</p>
+      <input id="name-input" class="text-input" maxlength="16" autocomplete="nickname" placeholder="Pick a name" aria-label="Your name" />
+      <button class="cta small" type="submit">Save</button>
+    </form>
+  </div>
+
+  <div id="boardbox" class="modal" hidden>
+    <div class="sheet info">
+      <div class="row-head"><h2 id="board-title">Today's leaderboard</h2><button id="btn-board-close" class="icon-btn" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></div>
+      <p id="board-status" class="muted small"></p>
+      <ol id="board-list" class="board-list"></ol>
+    </div>
+  </div>
+
   <div id="shop" class="modal" hidden>
     <div class="sheet">
       <div class="row-head"><h2>Shop</h2><button id="btn-shop-close" class="icon-btn" aria-label="Close">

@@ -231,3 +231,52 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 .share-actions .cta { width: auto; }
 .share-actions .pill { display: grid; place-items: center; text-decoration: none; padding: 0 8px; font-size: 15px;
   background: color-mix(in srgb, var(--card-text) 9%, transparent); color: var(--card-text); }
+
+/* ---------- Online ---------- */
+.mode-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 420px) { .mode-grid.two { grid-template-columns: minmax(0, 1fr); } }
+.join { display: flex; gap: 8px; margin-top: 12px; }
+.join input, .text-input { flex: 1; min-height: 48px; border-radius: 14px; border: 2px solid color-mix(in srgb, var(--text) 20%, transparent);
+  background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 400 20px var(--display); letter-spacing: .12em; padding: 0 14px; text-transform: uppercase; }
+.join input::placeholder { letter-spacing: .02em; text-transform: none; color: var(--muted); font: 600 16px var(--font); }
+.sheet .text-input { color: var(--card-text); background: color-mix(in srgb, var(--card-text) 6%, transparent); border-color: color-mix(in srgb, var(--card-text) 16%, transparent);
+  letter-spacing: 0; text-transform: none; font: 700 18px var(--font); }
+.link-inline { color: var(--cta); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; padding: 0; text-align: left; font-size: 14px; }
+
+.code-wrap { display: grid; gap: 6px; justify-items: center; }
+.room-code { font: 400 56px/1 var(--display); letter-spacing: .14em; color: var(--cta); }
+.players { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.players li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px;
+  background: color-mix(in srgb, var(--card-text) 6%, transparent); font-weight: 800; }
+.players .state { font-size: 13px; color: var(--card-muted); }
+.players .state.ready { color: #2f9e5a; }
+.lobby .muted { color: var(--card-muted); }
+
+.versus { display: grid; gap: 4px; padding: 0 2px; }
+.vs-row { display: grid; grid-template-columns: 64px 1fr 34px; align-items: center; gap: 8px; font-weight: 800; font-size: 13px; }
+.vs-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.vs-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.vs-bar i { display: block; height: 100%; width: 0; border-radius: inherit; transition: width .3s; }
+.vs-row.you i { background: var(--gold); }
+.vs-row.opp i { background: var(--fruit); }
+.vs-row b { text-align: right; font-variant-numeric: tabular-nums; }
+
+.countdown { position: absolute; inset: 0; display: grid; place-items: center; font: 400 120px var(--display); color: var(--gold);
+  text-shadow: 0 6px 0 rgba(0,0,0,.35); pointer-events: none; }
+.countdown span { animation: pop .9s ease-out; }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 25% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: .9; } }
+
+.res-versus { display: grid; gap: 6px; }
+.res-versus div { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 12px; font-weight: 800;
+  background: color-mix(in srgb, var(--card-text) 6%, transparent); }
+.res-versus div.win { outline: 2px solid var(--gold); }
+.res-rank { margin: 0; font-weight: 800; color: var(--cta); }
+
+.board-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.board-list li { display: grid; grid-template-columns: 36px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px;
+  background: color-mix(in srgb, var(--card-text) 5%, transparent); }
+.board-list li.you { outline: 2px solid var(--gold); }
+.board-list .rk { font: 400 18px var(--display); color: var(--card-muted); text-align: center; }
+.board-list .nm { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-list .sc { font: 400 20px var(--display); color: var(--cta); }
+.board-list .pill { min-height: 36px; padding: 0 12px; font-size: 13px; background: color-mix(in srgb, var(--card-text) 9%, transparent); color: var(--card-text); }
