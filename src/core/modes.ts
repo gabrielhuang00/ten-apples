@@ -69,7 +69,7 @@ export function todayKey(d = new Date()): string {
 }
 
 /** Days since launch — used for "#42" in the share card. */
-export function dailyNumber(date = todayKey(), launch = "2026-12-21"): number {
+export function dailyNumber(date = todayKey(), launch = "2026-12-14"): number {
   const ms = Date.parse(date) - Date.parse(launch);
   return Math.max(1, Math.floor(ms / 86_400_000) + 1);
 }

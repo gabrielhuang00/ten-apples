@@ -3,62 +3,153 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-  <meta name="theme-color" content="#f4efe6" />
+  <meta name="theme-color" content="#1d4d32" />
   <title>Ten Apples</title>
-  <meta name="claude:search" content="A browser number puzzle game where you drag a rectangle around numbered apples that add up to exactly ten to clear them. Includes timed Classic, Blitz, a shared Daily Board and an untimed Zen mode, plus unlockable skins. Bright red apples on a warm cream board, also playable on phones." />
+  <meta name="claude:search" content="A browser number puzzle game where you drag a box around numbered apples that add up to exactly ten to clear them. The home screen leads with a daily board everyone shares, plus Classic, Blitz and Zen modes and unlockable skins. Deep orchard green with red apples and a wooden crate board; also playable on phones." />
+  <meta name="description" content="Drag a box around apples that add up to 10. One new board every day, same for everyone." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
 </head>
 <body>
+  <!-- Shared apple drawing, reused by the hero and the how-to card -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="apple" viewBox="0 0 100 100">
+        <path d="M50 30c-6-8-20-10-29-2C9 38 12 62 24 78c8 11 17 15 26 10 9 5 18 1 26-10 12-16 15-40 3-50-9-8-23-6-29 2z" fill="var(--fruit)"/>
+        <path d="M50 31c0-9 3-16 9-21" stroke="var(--stem)" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <path d="M56 20c8-9 21-9 27-4-6 9-18 11-27 4z" fill="var(--leaf)"/>
+        <ellipse cx="33" cy="44" rx="7" ry="11" transform="rotate(25 33 44)" fill="#fff" opacity=".35"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div id="leaves" class="leaves" aria-hidden="true"></div>
+
+  <!-- ===================== HOME ===================== -->
   <main id="menu" class="screen" hidden>
-    <header class="menu-head">
-      <h1 id="title">Ten Apples</h1>
-      <p class="muted">Drag a box around apples that add up to 10.</p>
+    <header class="topbar">
+      <span id="date-stamp" class="stamp"></span>
+      <div class="toggles">
+        <button id="btn-music" class="icon-btn" aria-label="Music"></button>
+        <button id="btn-sound" class="icon-btn" aria-label="Sound effects"></button>
+      </div>
     </header>
-    <section id="modes" class="modes"></section>
-    <section class="section">
-      <div class="section-head"><h2>Skins</h2><button id="btn-shop" class="link">Shop</button></div>
-      <div id="skins" class="skins"></div>
-      <p id="ad-free-note" class="muted small" hidden>Ad-free. Thanks for supporting the game.</p>
+
+    <section class="hero">
+      <div class="hero-art" aria-hidden="true">
+        <div class="demo">
+          <div class="demo-box"><span class="demo-sum">10</span></div>
+          <div class="demo-apple a1"><svg><use href="#apple"/></svg><b>3</b></div>
+          <div class="demo-apple a2"><svg><use href="#apple"/></svg><b>7</b></div>
+          <div class="demo-apple a3"><svg><use href="#apple"/></svg><b>5</b></div>
+        </div>
+      </div>
+      <h1 id="title">Ten Apples</h1>
+      <p class="tagline">Box apples that add up to 10. Clear the crate.</p>
+
+      <button id="btn-daily" class="cta">
+        <span id="cta-label">Play today's board</span>
+      </button>
+      <p id="cta-sub" class="cta-sub"></p>
+
+      <div id="daily-done" class="daily-done" hidden>
+        <div class="done-score"><span id="done-score">0</span><small>/170</small></div>
+        <div class="done-meta">
+          <span id="done-tier"></span>
+          <span id="next-daily" class="muted"></span>
+        </div>
+        <button id="btn-done-share" class="pill">Share</button>
+      </div>
+
+      <dl class="stats">
+        <div><dt>Streak</dt><dd id="stat-streak">0</dd></div>
+        <div><dt>Best daily</dt><dd id="stat-best">–</dd></div>
+        <div><dt>Played</dt><dd id="stat-played">0</dd></div>
+      </dl>
     </section>
-    <footer class="menu-foot"><button id="btn-mute" class="link"></button></footer>
+
+    <section class="more">
+      <h2>More ways to play</h2>
+      <div id="modes" class="mode-grid"></div>
+    </section>
+
+    <section class="more">
+      <div class="row-head"><h2>Crates</h2><button id="btn-shop" class="link">Shop</button></div>
+      <div id="skins" class="skins"></div>
+      <p id="ad-free-note" class="muted small" hidden>Ad-free forever. Thanks for supporting the game.</p>
+    </section>
+
+    <footer class="foot"><button id="btn-how" class="link">How to play</button></footer>
   </main>
 
-  <main id="game" class="screen" hidden>
+  <!-- ===================== GAME ===================== -->
+  <main id="game" class="screen game" hidden>
     <div class="hud">
-      <button id="btn-quit" class="icon" aria-label="Quit">✕</button>
-      <div class="hud-mid">
-        <span id="hud-mode" class="muted small"></span>
-        <span id="hud-score" class="score">0</span>
+      <button id="btn-quit" class="icon-btn" aria-label="Quit">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+      </button>
+      <div class="hud-score">
+        <span id="hud-mode" class="hud-label"></span>
+        <span class="hud-num"><span id="hud-score">0</span><small>/170</small></span>
       </div>
-      <div class="hud-right">
-        <span id="hud-time" class="time">2:00</span>
-        <span id="hud-best" class="muted small"></span>
+      <div class="hud-time">
+        <span class="hud-label">Time</span>
+        <span id="hud-time" class="hud-num">2:00</span>
       </div>
     </div>
     <div id="timer" class="timer"><div id="timer-fill"></div></div>
-    <canvas id="board"></canvas>
-    <button id="btn-finish" class="link finish" hidden>Finish</button>
+    <div class="board-wrap">
+      <canvas id="board"></canvas>
+      <div id="combo" class="combo" aria-live="polite"></div>
+    </div>
+    <button id="btn-finish" class="pill finish" hidden>I'm done</button>
   </main>
 
-  <main id="results" class="screen" hidden>
-    <div class="card">
-      <div id="res-mode" class="muted"></div>
-      <div class="res-line"><span id="res-score" class="big">0</span><span id="res-total" class="muted"></span></div>
-      <div id="res-perfect" class="badge" hidden>Perfect clear</div>
-      <div id="res-best" class="badge" hidden>New personal best</div>
-      <div class="actions">
-        <button id="btn-share" class="primary">Share</button>
-        <button id="btn-again" class="secondary">Play again</button>
-        <button id="btn-menu" class="link">Menu</button>
+  <!-- ===================== RESULTS ===================== -->
+  <main id="results" class="screen results" hidden>
+    <div class="result-card">
+      <span id="res-mode" class="stamp"></span>
+      <h2 id="res-tier" class="tier"></h2>
+      <div class="res-line"><span id="res-score" class="big">0</span><span id="res-total" class="muted">/170</span></div>
+      <div class="meter"><div id="res-meter"></div></div>
+      <div class="badges">
+        <span id="res-perfect" class="badge gold" hidden>Perfect clear</span>
+        <span id="res-best" class="badge" hidden>New personal best</span>
+        <span id="res-prev" class="muted small"></span>
       </div>
+      <pre id="res-preview" class="share-preview"></pre>
+      <div class="actions">
+        <button id="btn-share" class="cta small">Share result</button>
+        <button id="btn-again" class="pill">Play again</button>
+        <button id="btn-menu" class="link">Home</button>
+      </div>
+      <p id="res-next" class="muted small"></p>
     </div>
     <div id="ad-results" class="ad-slot"></div>
   </main>
 
+  <!-- ===================== MODALS ===================== -->
   <div id="shop" class="modal" hidden>
-    <div class="card">
-      <div class="section-head"><h2>Shop</h2><button id="btn-shop-close" class="icon" aria-label="Close">✕</button></div>
+    <div class="sheet">
+      <div class="row-head"><h2>Shop</h2><button id="btn-shop-close" class="icon-btn" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></div>
       <div id="products"></div>
-      <p class="muted small">Dev build: purchases unlock instantly and are stored on this device only.</p>
+      <p class="muted small">Test build: purchases unlock instantly and are saved on this device only.</p>
+    </div>
+  </div>
+
+  <div id="how" class="modal" hidden>
+    <div class="sheet">
+      <div class="row-head"><h2>How to play</h2><button id="btn-how-close" class="icon-btn" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></div>
+      <ol class="how">
+        <li><b>Drag a box</b> around apples. Every apple inside counts.</li>
+        <li><b>Make exactly 10.</b> The box turns green, and the apples clear when you let go.</li>
+        <li><b>One point per apple.</b> Clear as many as you can before time runs out. All 170 is a perfect clear.</li>
+      </ol>
+      <p class="muted small">Tip: cleared spaces count as zero, so later boxes can stretch across gaps.</p>
+      <button id="btn-how-play" class="cta small">Got it</button>
     </div>
   </div>
 

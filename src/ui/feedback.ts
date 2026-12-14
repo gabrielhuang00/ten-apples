@@ -15,13 +15,14 @@ export class Feedback {
     try { localStorage.setItem("ag.muted", m ? "1" : "0"); } catch { /* ignore */ }
   }
 
-  /** Must be called from a user gesture once (browsers block autoplay). */
-  unlock() {
+  /** Must be called from a user gesture once (browsers block autoplay). Returns the shared context. */
+  unlock(): AudioContext | null {
     if (!this.ac) {
       const Ctor = window.AudioContext || (window as any).webkitAudioContext;
       if (Ctor) this.ac = new Ctor();
     }
     this.ac?.resume?.();
+    return this.ac;
   }
 
   /** Bright pop; pitch climbs with streak so fast play sounds rewarding. */

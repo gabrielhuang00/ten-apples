@@ -9,6 +9,7 @@ import type { Skin } from "../skins/types";
  * works in logical rows/cols, and `toLogicalRect` maps drags back.
  */
 interface Pop { k: number; v: number; t0: number; }
+interface Float { text: string; x: number; y: number; t0: number; big: boolean; }
 
 export interface Layout {
   transposed: boolean;
@@ -22,6 +23,7 @@ export class CanvasRenderer {
   private dpr = 1;
   layout!: Layout;
   private pops: Pop[] = [];
+  private floats: Float[] = [];
   private shake = { t0: 0 };
 
   constructor(private canvas: HTMLCanvasElement, public skin: Skin) {
@@ -37,7 +39,7 @@ export class CanvasRenderer {
     const transposed = rect.height > rect.width * 1.05;
     const dispRows = transposed ? cols : rows;
     const dispCols = transposed ? rows : cols;
-    const pad = 8;
+    const pad = this.skin.frameStyle === "crate" ? 18 : 10; // room for the frame
     const cell = Math.floor(Math.min((rect.width - pad * 2) / dispCols, (rect.height - pad * 2) / dispRows));
     const bw = cell * dispCols, bh = cell * dispRows;
     this.layout = {
@@ -117,6 +119,15 @@ export class CanvasRenderer {
 
   invalid(now: number) { this.shake.t0 = now; }
 
+  /** Floating "+n" text above the centre of the cleared apples. */
+  addFloat(text: string, indices: number[], cols: number, now: number, big = false) {
+    if (!indices.length) return;
+    let sx = 0, sy = 0;
+    for (const k of indices) { const d = this.displayOf(k, cols); sx += d.dc; sy += d.dr; }
+    const L = this.layout;
+    this.floats.push({ text, big, t0: now, x: L.ox + (sx / indices.length + 0.5) * L.cell, y: L.oy + (sy / indices.length + 0.5) * L.cell });
+  }
+
   draw(state: GameState, drag: { x0: number; y0: number; x1: number; y1: number } | null, sel: { rect: Rect | null; sum: number; snapped?: boolean }, now: number) {
     const { ctx, skin } = this;
     const L = this.layout;
@@ -131,9 +142,7 @@ export class CanvasRenderer {
     const sx = shakeDt < 180 ? Math.sin(shakeDt / 18) * 4 * (1 - shakeDt / 180) : 0;
     ctx.save();
     ctx.translate(sx, 0);
-    roundRect(ctx, L.ox - 6, L.oy - 6, bw + 12, bh + 12, 14);
-    ctx.fillStyle = C.board; ctx.fill();
-    ctx.strokeStyle = C.boardBorder; ctx.lineWidth = 1.5; ctx.stroke();
+    this.drawFrame(bw, bh);
 
     // Which logical cells are currently selected?
     const selected = new Set<number>();
@@ -178,6 +187,19 @@ export class CanvasRenderer {
       ctx.setLineDash([]);
     }
 
+    // Floating "+n" score texts
+    this.floats = this.floats.filter((f) => now - f.t0 < 750);
+    for (const f of this.floats) {
+      const t = (now - f.t0) / 750;
+      ctx.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+      ctx.font = `400 ${Math.round(L.cell * (f.big ? 0.75 : 0.55))}px "Lilita One", ${skin.font}`;
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      const y = f.y - L.cell * 0.3 - t * L.cell * 0.9;
+      ctx.strokeText(f.text, f.x, y);
+      ctx.fillStyle = C.gold; ctx.fillText(f.text, f.x, y);
+      ctx.globalAlpha = 1;
+    }
+
     // Drag rectangle + live sum
     if (drag) {
       const valid = sel.sum === target;
@@ -188,7 +210,7 @@ export class CanvasRenderer {
       ctx.lineWidth = 2; ctx.strokeStyle = valid ? C.selectionValid : C.selection; ctx.stroke();
       if (sel.sum > 0) {
         const label = String(sel.sum);
-        ctx.font = `700 ${Math.round(L.cell * 0.42)}px ${skin.font}`;
+        ctx.font = `400 ${Math.round(L.cell * 0.46)}px "Lilita One", ${skin.font}`;
         const tw = ctx.measureText(label).width + 14, th = L.cell * 0.55;
         const lx = Math.min(Math.max(x + w / 2, tw / 2), L.w - tw / 2);
         const ly = Math.max(y - th / 2 - 6, th / 2);
@@ -198,6 +220,48 @@ export class CanvasRenderer {
       }
     }
     ctx.restore();
+  }
+
+  /** Board surface + frame. "crate" draws wooden planks around a light slatted floor. */
+  private drawFrame(bw: number, bh: number) {
+    const { ctx, skin } = this;
+    const L = this.layout, C = skin.colors;
+    if (skin.frameStyle === "crate") {
+      const fw = 14;
+      // Outer wood
+      roundRect(ctx, L.ox - fw, L.oy - fw, bw + fw * 2, bh + fw * 2, 16);
+      ctx.fillStyle = C.frame; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = C.frameDark; ctx.stroke();
+      // Plank seams on the frame
+      ctx.strokeStyle = C.frameDark; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(L.ox - fw + 4, L.oy - fw / 2); ctx.lineTo(L.ox + bw + fw - 4, L.oy - fw / 2);
+      ctx.moveTo(L.ox - fw + 4, L.oy + bh + fw / 2); ctx.lineTo(L.ox + bw + fw - 4, L.oy + bh + fw / 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      // Inner floor
+      roundRect(ctx, L.ox - 3, L.oy - 3, bw + 6, bh + 6, 8);
+      ctx.fillStyle = C.board; ctx.fill();
+      // Floor slats (along the long side)
+      ctx.strokeStyle = C.boardBorder; ctx.lineWidth = 1;
+      ctx.beginPath();
+      const horizontal = bw >= bh;
+      const slats = horizontal ? L.dispRows : L.dispCols;
+      for (let i = 1; i < slats; i++) {
+        if (horizontal) { const y = L.oy + i * L.cell; ctx.moveTo(L.ox, y); ctx.lineTo(L.ox + bw, y); }
+        else { const x = L.ox + i * L.cell; ctx.moveTo(x, L.oy); ctx.lineTo(x, L.oy + bh); }
+      }
+      ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
+      // Corner nails
+      ctx.fillStyle = C.frameDark;
+      for (const [x, y] of [[L.ox - fw / 2, L.oy - fw / 2], [L.ox + bw + fw / 2, L.oy - fw / 2], [L.ox - fw / 2, L.oy + bh + fw / 2], [L.ox + bw + fw / 2, L.oy + bh + fw / 2]]) {
+        ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      roundRect(ctx, L.ox - 8, L.oy - 8, bw + 16, bh + 16, 16);
+      ctx.fillStyle = C.board; ctx.fill();
+      ctx.strokeStyle = C.boardBorder; ctx.lineWidth = 2; ctx.stroke();
+    }
   }
 
   private displayOf(k: number, cols: number) {
@@ -220,6 +284,8 @@ export class CanvasRenderer {
     }
     ctx.fill();
     if (skin.fruit.shape === "apple") {
+      ctx.strokeStyle = C.stem; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(cx, cy - r * 0.78); ctx.quadraticCurveTo(cx + r * 0.02, cy - r * 1.05, cx + r * 0.16, cy - r * 1.12); ctx.stroke();
       ctx.fillStyle = C.fruitLeaf;
       ctx.beginPath();
       ctx.ellipse(cx + r * 0.28, cy - r * 0.9, r * 0.32, r * 0.14, -0.5, 0, Math.PI * 2);
@@ -230,8 +296,8 @@ export class CanvasRenderer {
     ctx.ellipse(cx - r * 0.38, cy - r * 0.35, r * 0.22, r * 0.14, -0.7, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = C.fruitText;
-    ctx.font = `700 ${Math.round(r * 1.05)}px ${skin.font}`;
-    ctx.fillText(String(v), cx, cy + r * 0.08);
+    ctx.font = `400 ${Math.round(r * 1.1)}px "Lilita One", ${skin.font}`;
+    ctx.fillText(String(v), cx, cy + r * 0.1);
   }
 }
 

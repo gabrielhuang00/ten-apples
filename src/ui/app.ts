@@ -10,6 +10,7 @@ import { CATALOG, DevPaymentProvider, type PaymentProvider } from "../commerce/c
 import { AdService } from "../ads/adService";
 import { Feedback } from "./feedback";
 import { Stats } from "./stats";
+import { Music } from "./music";
 import { GAME_NAME, OVERSHOOT, SNAP_TOLERANCE } from "../config";
 import { OvershootTracker } from "../input/overshoot";
 import { profileFor, startPointerDetection } from "../input/device";
@@ -37,6 +38,8 @@ export class App {
   private lastClearT = -1e9;
   private raf = 0;
   private lastTickSec = -1;
+  private music = new Music();
+  private lastResult = { score: 0, total: 170 };
 
   constructor() {
     let saved = "orchard";
@@ -47,35 +50,70 @@ export class App {
     this.applySkinCss();
     this.ent.onChange(() => { this.renderMenu(); this.renderShop(); });
     this.bind();
+    this.spawnLeaves();
     this.renderMenu();
     this.show("menu");
+    let seen = false;
+    try { seen = localStorage.getItem("ag.seenHow") === "1"; } catch { /* ignore */ }
+    if (!seen) $("#how").hidden = false;
   }
 
   // ---------- screens ----------
   private show(id: "menu" | "game" | "results") {
     for (const s of ["menu", "game", "results"]) $(`#${s}`).hidden = s !== id;
+    this.music.setMood(id === "game" ? "game" : "menu");
+    window.scrollTo(0, 0);
+  }
+
+  /** First tap anywhere unlocks audio (browser autoplay rules). */
+  private unlockAudio() {
+    const ac = this.fx.unlock();
+    this.music.unlock(ac);
   }
 
   private bind() {
     startPointerDetection();
     document.title = GAME_NAME;
     $("#title").textContent = GAME_NAME;
+    document.addEventListener("pointerdown", () => this.unlockAudio(), { once: false, passive: true });
+
+    $("#btn-daily").onclick = () => {
+      const done = Stats.daily(todayKey());
+      if (done) return this.showDailyResult(done.score, done.total);
+      this.start(MODES.daily);
+    };
+    $("#btn-done-share").onclick = () => {
+      const done = Stats.daily(todayKey());
+      if (done) this.share(done.score, done.total, MODES.daily);
+    };
     $("#btn-quit").onclick = () => this.endGame(true);
     $("#btn-finish").onclick = () => this.endGame(false);
     $("#btn-again").onclick = () => { this.ads.show("between_rounds"); this.start(this.mode); };
     $("#btn-menu").onclick = () => { this.renderMenu(); this.show("menu"); };
     $("#btn-shop").onclick = () => this.openShop();
     $("#btn-shop-close").onclick = () => ($("#shop").hidden = true);
-    $("#btn-share").onclick = () => this.share();
-    const mute = $("#btn-mute");
-    const setMuteLabel = () => (mute.textContent = this.fx.muted ? "Sound off" : "Sound on");
-    setMuteLabel();
-    mute.onclick = () => { this.fx.setMuted(!this.fx.muted); setMuteLabel(); };
+    $("#btn-how").onclick = () => ($("#how").hidden = false);
+    const closeHow = () => { $("#how").hidden = true; try { localStorage.setItem("ag.seenHow", "1"); } catch { /* ignore */ } };
+    $("#btn-how-close").onclick = closeHow;
+    $("#btn-how-play").onclick = closeHow;
+    for (const id of ["#shop", "#how"]) $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).hidden = true; });
+    $("#btn-share").onclick = () => this.share(this.lastResult.score, this.lastResult.total, this.mode);
+
+    const music = $("#btn-music"), sound = $("#btn-sound");
+    const paint = () => {
+      music.innerHTML = ICON_MUSIC; music.classList.toggle("off", !this.music.enabled);
+      music.setAttribute("aria-pressed", String(this.music.enabled));
+      sound.innerHTML = this.fx.muted ? ICON_SOUND_OFF : ICON_SOUND_ON; sound.classList.toggle("off", this.fx.muted);
+      sound.setAttribute("aria-pressed", String(!this.fx.muted));
+    };
+    paint();
+    music.onclick = () => { this.unlockAudio(); this.music.setEnabled(!this.music.enabled); paint(); };
+    sound.onclick = () => { this.fx.setMuted(!this.fx.muted); paint(); };
 
     const canvas = $<HTMLCanvasElement>("#board");
     attachDrag(canvas, {
       onStart: (x, y, type) => {
-        this.fx.unlock();
+        this.unlockAudio();
         if (!this.playing()) return;
         const profile = profileFor(type);
         this.snapTol = SNAP_TOLERANCE[profile] ?? 0;
@@ -89,43 +127,86 @@ export class App {
       onCancel: () => { this.drag = null; this.sel = { rect: null, sum: 0 }; this.overshoot.reset(); },
     });
     window.addEventListener("resize", () => this.state && this.renderer.resize(this.state));
-    document.addEventListener("visibilitychange", () => {
-      // Untimed games only: nothing to do. Timed games keep running (fair for daily).
-    });
+    setInterval(() => { if (!$("#menu").hidden) this.renderCountdown(); }, 30_000);
+  }
+
+  private spawnLeaves() {
+    const box = $("#leaves");
+    box.innerHTML = Array.from({ length: 9 }, (_, i) => {
+      const left = (i * 11 + Math.random() * 8).toFixed(1);
+      const dur = (14 + Math.random() * 10).toFixed(1);
+      const delay = (-Math.random() * 20).toFixed(1);
+      const dx = Math.round(Math.random() * 160 - 80);
+      const rot = Math.round(Math.random() * 720 - 360);
+      return `<i style="left:${left}%;animation-duration:${dur}s;animation-delay:${delay}s;--dx:${dx}px;--rot:${rot}deg"></i>`;
+    }).join("");
   }
 
   private renderMenu() {
     const today = todayKey();
     const done = Stats.daily(today);
-    const list = $("#modes");
-    list.innerHTML = "";
+    const n = dailyNumber(today);
+    const dateText = new Date(today + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    $("#date-stamp").textContent = `Daily #${n} · ${dateText}`;
+
+    // Main call to action: today's board, or today's result if already played
+    const cta = $("#btn-daily");
+    cta.classList.toggle("played", !!done);
+    $("#cta-label").textContent = done ? "See today's result" : "Play today's board";
+    $("#cta-sub").textContent = done ? "" : "2 minutes · same board for everyone · one try";
+    $("#daily-done").hidden = !done;
+    if (done) {
+      $("#done-score").textContent = String(done.score);
+      $("#done-tier").textContent = tierFor(done.score, done.total);
+      this.renderCountdown();
+    }
+
+    const streak = Stats.streak(today);
+    const sEl = $("#stat-streak");
+    sEl.textContent = String(streak);
+    sEl.classList.toggle("hot", streak >= 2);
+    const best = Stats.bestDaily();
+    $("#stat-best").textContent = best === null ? "–" : String(best);
+    $("#stat-played").textContent = String(Stats.played());
+
+    // Secondary modes
+    $("#modes").innerHTML = "";
     for (const m of Object.values(MODES)) {
+      if (m.id === "daily") continue;
       const b = document.createElement("button");
       b.className = "mode";
-      let sub = m.blurb;
-      if (m.id === "daily" && done) sub = `Done today: ${done.score}/${done.total}. Tap to see result.`;
-      else if (Stats.best(m.id) > 0) sub += ` Best: ${Stats.best(m.id)}`;
-      b.innerHTML = `<span class="mode-name">${m.name}${m.id === "daily" ? ` <span class="tag">#${dailyNumber(today)}</span>` : ""}</span><span class="mode-sub">${sub}</span>`;
-      b.onclick = () => {
-        this.fx.unlock();
-        if (m.id === "daily" && done) return this.showDailyResult(done.score, done.total);
-        this.start(m);
-      };
-      list.appendChild(b);
+      const best = Stats.best(m.id);
+      b.innerHTML = `<span class="mode-name"></span><span class="mode-sub"></span>${best ? `<span class="mode-best">Best ${best}</span>` : ""}`;
+      (b.querySelector(".mode-name") as HTMLElement).textContent = m.name;
+      (b.querySelector(".mode-sub") as HTMLElement).textContent = m.blurb;
+      b.onclick = () => this.start(m);
+      $("#modes").appendChild(b);
     }
+
+    // Skins
     const skins = $("#skins");
     skins.innerHTML = "";
     for (const s of SKINS) {
       const owned = canUseSkin(s, this.ent);
       const b = document.createElement("button");
-      b.className = "skin" + (s.id === this.skin.id ? " active" : "") + (owned ? "" : " locked");
+      b.className = "skin" + (s.id === this.skin.id ? " active" : "");
       b.style.setProperty("--sw-bg", s.colors.board);
       b.style.setProperty("--sw-fruit", s.colors.fruit);
-      b.innerHTML = `<span class="sw"><i></i></span><span>${s.name}${owned ? "" : " 🔒"}</span>`;
+      b.style.setProperty("--sw-frame", s.colors.frame);
+      b.innerHTML = `<span class="sw"><i></i></span><span>${s.name}</span>${owned ? "" : `<span class="lock">Unlock</span>`}`;
       b.onclick = () => (owned ? this.setSkin(s) : this.openShop());
       skins.appendChild(b);
     }
     $("#ad-free-note").hidden = this.ads.enabled;
+  }
+
+  private renderCountdown() {
+    const now = new Date();
+    const next = new Date(now); next.setHours(24, 0, 0, 0);
+    const mins = Math.max(0, Math.round((next.getTime() - now.getTime()) / 60000));
+    const text = `Next board in ${Math.floor(mins / 60)}h ${mins % 60}m`;
+    $("#next-daily").textContent = text;
+    return text;
   }
 
   private setSkin(s: Skin) {
@@ -139,15 +220,14 @@ export class App {
   private applySkinCss() {
     const r = document.documentElement.style;
     const c = this.skin.colors;
-    r.setProperty("--bg", c.background);
-    r.setProperty("--panel", c.board);
-    r.setProperty("--border", c.boardBorder);
-    r.setProperty("--text", c.text);
-    r.setProperty("--muted", c.textMuted);
-    r.setProperty("--accent", c.accent);
-    r.setProperty("--danger", c.danger);
-    r.setProperty("--fruit", c.fruit);
-    r.setProperty("--font", this.skin.font);
+    const vars: Record<string, string> = {
+      "--bg": c.background, "--bg-deep": c.fieldDeep, "--text": c.text, "--muted": c.textMuted,
+      "--card": c.card, "--card-text": c.cardText, "--card-muted": c.cardMuted,
+      "--cta": c.cta, "--cta-text": c.ctaText, "--gold": c.gold, "--danger": c.danger,
+      "--fruit": c.fruit, "--leaf": c.fruitLeaf, "--stem": c.stem, "--frame": c.frame, "--frame-dark": c.frameDark,
+      "--font": this.skin.font,
+    };
+    for (const [k, v] of Object.entries(vars)) r.setProperty(k, v);
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", c.background);
   }
 
@@ -161,9 +241,11 @@ export class App {
       const owned = p.grants.every((g) => this.ent.has(g));
       const row = document.createElement("div");
       row.className = "product";
-      row.innerHTML = `<div><div class="mode-name">${p.name}</div><div class="mode-sub">${p.description}</div></div>`;
+      row.innerHTML = `<div><div class="mode-name"></div><div class="mode-sub"></div></div>`;
+      (row.querySelector(".mode-name") as HTMLElement).textContent = p.name;
+      (row.querySelector(".mode-sub") as HTMLElement).textContent = p.description;
       const btn = document.createElement("button");
-      btn.className = "primary";
+      btn.className = "pill";
       btn.textContent = owned ? "Owned" : p.priceDisplay;
       btn.disabled = owned;
       btn.onclick = async () => {
@@ -171,6 +253,7 @@ export class App {
         if (r === "completed") {
           const skinGrant = p.grants.find((g) => g.startsWith("skin:"));
           if (skinGrant) this.setSkin(getSkin(skinGrant.slice(5)));
+          this.toast("Unlocked. Enjoy!");
         }
       };
       row.appendChild(btn);
@@ -187,9 +270,11 @@ export class App {
     this.drag = null;
     this.sel = { rect: null, sum: 0 };
     $("#hud-mode").textContent = mode.id === "daily" ? `Daily #${dailyNumber()}` : mode.name;
-    $("#hud-best").textContent = Stats.best(mode.id) ? `Best ${Stats.best(mode.id)}` : "";
-    $("#btn-finish").hidden = mode.build().timeLimitMs !== null;
-    $("#timer").hidden = mode.build().timeLimitMs === null;
+    const timed = this.state.config.timeLimitMs !== null;
+    $("#btn-finish").hidden = timed;
+    $("#timer").hidden = !timed;
+    $(".hud-time").classList.remove("low");
+    $("#hud-score").textContent = "0";
     this.show("game");
     this.renderer.resize(this.state);
     this.startPerf = performance.now();
@@ -249,8 +334,12 @@ export class App {
     if (res.ok) {
       this.streak = t - this.lastClearT < 2500 ? this.streak + 1 : 0;
       this.lastClearT = t;
-      this.renderer.addPops(res.cleared, res.cleared.map((k) => before[k]), performance.now());
+      const nowP = performance.now();
+      this.renderer.addPops(res.cleared, res.cleared.map((k) => before[k]), nowP);
+      this.renderer.addFloat(`+${res.cleared.length}`, res.cleared, s.config.cols, nowP, res.cleared.length >= 4);
       this.fx.clear(res.cleared.length, this.streak);
+      if (res.cleared.length >= 5) this.combo(`${res.cleared.length}-apple clear!`);
+      else if (this.streak >= 2 && this.streak % 2 === 0) this.combo(`Combo ×${this.streak + 1}`);
       $("#hud-score").textContent = String(s.score);
       if (s.endedAt !== null) return this.endGame(false); // perfect clear
       if (s.config.timeLimitMs === null && !hasAnyMove(s)) return this.endGame(false);
@@ -270,6 +359,8 @@ export class App {
       const bar = $("#timer-fill");
       bar.style.transform = `scaleX(${left / limit})`;
       bar.classList.toggle("low", left < 10_000);
+      $(".hud-time").classList.toggle("low", left < 10_000);
+      this.music.setIntensity(left < 20_000 ? 1 - left / 20_000 : 0);
       const sec = Math.ceil(left / 1000);
       $("#hud-time").textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
       if (left < 5_000 && sec !== this.lastTickSec) { this.lastTickSec = sec; this.fx.tick(); }
@@ -290,23 +381,39 @@ export class App {
     if (quit) { this.renderMenu(); this.show("menu"); return; }
     this.fx.end();
     const total = s.cells.length;
+    const prevBest = Stats.best(this.mode.id);
     const isBest = Stats.record(this.mode.id, s.score);
     if (this.mode.id === "daily") {
       Stats.saveDaily({ date: todayKey(), score: s.score, total, timeMs: s.endedAt, moves: s.moves });
       // TODO(backend): POST {config.seed, moves} -> server replays with engine.replay() and ranks it.
     }
-    this.showResults(s.score, total, isBest);
+    this.showResults(s.score, total, isBest, prevBest);
   }
 
-  private showResults(score: number, total: number, isBest: boolean) {
-    $("#res-mode").textContent = this.mode.id === "daily" ? `Daily #${dailyNumber()}` : this.mode.name;
-    $("#res-score").textContent = String(score);
-    $("#res-total").textContent = `/ ${total}`;
-    $("#res-best").hidden = !isBest;
+  private showResults(score: number, total: number, isBest: boolean, prevBest = 0) {
+    this.lastResult = { score, total };
+    const daily = this.mode.id === "daily";
+    $("#res-mode").textContent = daily ? `Daily #${dailyNumber()}` : this.mode.name;
+    $("#res-tier").textContent = tierFor(score, total);
+    $("#res-total").textContent = `/${total}`;
     $("#res-perfect").hidden = score !== total;
-    $("#btn-share").hidden = false;
-    $("#btn-again").hidden = this.mode.id === "daily";
+    $("#res-best").hidden = !isBest || score === total;
+    $("#res-prev").textContent = isBest && prevBest > 0 ? `Previous best ${prevBest}` : (!isBest && Stats.best(this.mode.id) ? `Best ${Stats.best(this.mode.id)}` : "");
+    $("#res-preview").textContent = shareText(score, total, this.mode, false);
+    $("#btn-again").hidden = daily;
+    $("#res-next").textContent = daily ? `${this.renderCountdown()}. Come back tomorrow.` : "";
     this.show("results");
+    // Count up the score and fill the meter
+    const el = $("#res-score"), meter = $("#res-meter");
+    meter.style.width = "0";
+    requestAnimationFrame(() => (meter.style.width = `${(score / total) * 100}%`));
+    const t0 = performance.now(), dur = 900;
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / dur);
+      el.textContent = String(Math.round(score * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    step();
     this.ads.show("results_banner", $("#ad-results"));
   }
 
@@ -315,19 +422,22 @@ export class App {
     this.showResults(score, total, false);
   }
 
-  private async share() {
-    const total = this.state?.cells.length ?? 170;
-    const score = Number($("#res-score").textContent);
-    const filled = Math.round((score / total) * 10);
-    const bar = "🍎".repeat(filled) + "▫️".repeat(10 - filled);
-    const head = this.mode.id === "daily" ? `${GAME_NAME} Daily #${dailyNumber()}` : `${GAME_NAME} · ${this.mode.name}`;
-    const text = `${head}\n${bar}\n${score}/${total}${score === total ? " PERFECT" : ""}\n${location.origin === "null" ? "" : location.origin}`;
+  private async share(score: number, total: number, mode: ModeDef) {
+    const text = shareText(score, total, mode, true);
     if (navigator.share) {
       try { await navigator.share({ text }); return; }
       catch (e) { if ((e as Error)?.name === "AbortError") return; /* blocked: fall through */ }
     }
-    try { await navigator.clipboard.writeText(text); this.toast("Copied to clipboard"); }
+    try { await navigator.clipboard.writeText(text); this.toast("Result copied. Paste it anywhere!"); }
     catch { this.toast("Couldn't copy result"); }
+  }
+
+  private combo(text: string) {
+    const c = $("#combo");
+    c.textContent = text;
+    c.classList.remove("show");
+    void c.offsetWidth; // restart animation
+    c.classList.add("show");
   }
 
   private toast(msg: string) {
@@ -337,3 +447,24 @@ export class App {
     setTimeout(() => (t.hidden = true), 1600);
   }
 }
+
+const TIERS: [number, string][] = [
+  [170, "Perfect crate!"], [160, "Golden bough"], [140, "Master grower"], [120, "Orchard keeper"],
+  [90, "Harvester"], [60, "Apple picker"], [0, "Windfall"],
+];
+function tierFor(score: number, total: number): string {
+  const s = Math.round((score / total) * 170);
+  return TIERS.find(([min]) => s >= min)![1];
+}
+
+function shareText(score: number, total: number, mode: ModeDef, withLink: boolean): string {
+  const filled = Math.round((score / total) * 10);
+  const bar = "🍎".repeat(filled) + "⬜".repeat(10 - filled);
+  const head = mode.id === "daily" ? `${GAME_NAME} #${dailyNumber()}` : `${GAME_NAME} · ${mode.name}`;
+  const link = withLink && location.protocol.startsWith("http") ? `\n${location.host}` : "";
+  return `${head}: ${score}/${total}\n${bar}\n${tierFor(score, total)}${link}`;
+}
+
+const ICON_MUSIC = `<svg viewBox="0 0 24 24" fill="none"><path d="M9 18V6l10-2v12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="16.5" cy="16" r="2.6" fill="currentColor"/></svg>`;
+const ICON_SOUND_ON = `<svg viewBox="0 0 24 24" fill="none"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const ICON_SOUND_OFF = `<svg viewBox="0 0 24 24" fill="none"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;

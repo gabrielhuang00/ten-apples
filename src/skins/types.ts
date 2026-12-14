@@ -24,7 +24,20 @@ export interface Skin {
     selectionValidFill: string;
     accent: string;         // buttons, timer bar
     danger: string;         // timer low
+    // Page / UI
+    fieldDeep: string;      // darker edge of the background field
+    card: string;           // cards and sheets on the field
+    cardText: string;
+    cardMuted: string;
+    cta: string;            // main call-to-action
+    ctaText: string;
+    gold: string;           // highlights: streaks, bests, perfect
+    stem: string;
+    // Board frame
+    frame: string;          // crate wood (or plain border)
+    frameDark: string;      // plank seams / shadow
   };
+  frameStyle: "crate" | "plain";
   fruit: {
     shape: "apple" | "circle" | "square";
     radiusRatio: number;    // of cell size
