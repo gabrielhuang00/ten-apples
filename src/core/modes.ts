@@ -40,13 +40,6 @@ export const MODES: Record<string, ModeDef> = {
       return { ...CLASSIC, timeLimitMs: 120_000, seed: (dailyNumber(date) - 1) % DAILY_POOL, generator: BOARD_SOURCE };
     },
   },
-  blitz: {
-    id: "blitz",
-    name: "Blitz",
-    blurb: "60 seconds. Pure speed.",
-    ranked: true,
-    build: (o) => ({ ...CLASSIC, timeLimitMs: 60_000, seed: o?.seed ?? practiceSeed(), generator: BOARD_SOURCE }),
-  },
   zen: {
     id: "zen",
     name: "Zen",

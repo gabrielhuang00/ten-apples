@@ -44,7 +44,7 @@
   <div id="leaves" class="leaves" aria-hidden="true"></div>
 
   <!-- ===================== HOME ===================== -->
-  <main id="menu" class="screen" hidden>
+  <main id="menu" class="screen" hidden google-side-rail-overlap="false">
     <header class="nav">
       <a class="brand" href="#" aria-label="Fruitbox home"><svg><use href="#apple"/></svg><span>Fruitbox</span></a>
       <nav class="nav-links">
@@ -99,7 +99,7 @@
 
     <section class="more">
       <h2>More ways to play</h2>
-      <div id="modes" class="mode-grid"></div>
+      <div id="modes" class="mode-grid two"></div>
     </section>
 
     <section id="online" class="more" hidden>
@@ -149,7 +149,7 @@
       <div class="vs-row you"><span class="vs-name">You</span><div class="vs-bar"><i id="vs-you"></i></div><b id="vs-you-n">0</b></div>
       <div class="vs-row opp"><span id="vs-opp-name" class="vs-name">Them</span><div class="vs-bar"><i id="vs-opp"></i></div><b id="vs-opp-n">0</b></div>
     </div>
-    <div class="board-wrap">
+    <div class="board-wrap" google-side-rail-overlap="false">
       <canvas id="board"></canvas>
       <div id="combo" class="combo" aria-live="polite"></div>
       <div id="countdown" class="countdown" hidden></div>
@@ -197,7 +197,7 @@
       </div>
       <span class="replay-tag">Replay</span>
     </div>
-    <div class="board-wrap"><canvas id="replay-board"></canvas></div>
+    <div class="board-wrap" google-side-rail-overlap="false"><canvas id="replay-board"></canvas></div>
     <div class="rp-controls">
       <input id="rp-scrub" type="range" min="0" max="120000" step="10" value="0" aria-label="Replay position" />
       <div class="rp-row main">
@@ -232,7 +232,7 @@
       <div id="lobby-code-wrap" class="code-wrap">
         <span class="muted small">Room code</span>
         <span id="lobby-code" class="room-code"></span>
-        <button id="btn-invite" class="cta small">Send invite link</button>
+        <button id="btn-invite" class="cta small">Copy invite link</button>
       </div>
       <p id="lobby-status" class="muted"></p>
       <ul id="lobby-players" class="players"></ul>

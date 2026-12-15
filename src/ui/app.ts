@@ -716,7 +716,6 @@ const ICON_SOUND_OFF = `<svg viewBox="0 0 24 24" fill="none"><path d="M4 9h4l5-4
 
 const MODE_LOOK: Record<string, { icon: string; tag: string }> = {
   classic: { tag: "2:00", icon: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2.4"/><path d="M12 9v4l3 2M9 2h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>` },
-  blitz: { tag: "1:00", icon: `<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>` },
   zen: { tag: "∞", icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M5 19C5 10 11 5 20 4c-1 9-6 15-15 15z" fill="currentColor"/><path d="M5 19l8-8" stroke="var(--card)" stroke-width="1.8" stroke-linecap="round"/></svg>` },
 };
 

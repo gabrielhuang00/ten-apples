@@ -149,6 +149,8 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 .faq a { color: var(--cta); }
 
 /* ---------- Game ---------- */
+/* On wide screens, keep the game column narrower so desktop side rail ads fit beside it. */
+@media (min-width: 1200px) { .game { max-width: min(1000px, calc(100vw - 360px)); } }
 .game { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; height: 100dvh; min-height: 0; padding-left: 10px; padding-right: 10px; gap: 8px; }
 .hud { display: grid; grid-template-columns: 44px 1fr 72px; align-items: center; gap: 8px; }
 .hud-score { display: grid; justify-items: center; }
