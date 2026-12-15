@@ -1,9 +1,10 @@
 /// <reference types="@cloudflare/workers-types" />
 import { DurableObject } from "cloudflare:workers";
 import { MODES } from "../src/core/modes";
+import { installFullLibrary } from "../src/core/fullLibrary";
 import { encodeReplay } from "../src/replay/format";
 import { CODE_ALPHABET, cleanName, isRoomCode, type ClientMsg, type LeaderboardEntry, type ServerMsg } from "../src/net/protocol";
-import { RoomCore, type Outbox } from "./roomCore";
+import { RoomCore, type Outbox, type RoomSnapshot } from "./roomCore";
 import { validateDaily } from "./dailyCore";
 
 /**
@@ -22,6 +23,8 @@ export interface Env {
   MATCH: DurableObjectNamespace<Matchmaker>;
   DAILY: DurableObjectNamespace<DailyBoard>;
 }
+
+installFullLibrary(); // the server verifies runs, so it keeps every board in memory
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -59,30 +62,49 @@ export default {
 
 // ---------------------------------------------------------------- Room (1v1)
 /**
- * One Durable Object per room code. Uses regular (non-hibernating)
- * WebSockets so the object, and the game state in memory, stays alive for
- * as long as anyone is connected.
+ * One Durable Object per room code, using hibernatable WebSockets: between
+ * messages the object can sleep and isn't billed for that time, even with
+ * both players connected. Because it may sleep (and lose memory) at any
+ * moment, the room's state is saved to storage after every change and
+ * reloaded when it wakes. Each socket remembers its player id in its
+ * attachment, which also survives hibernation. The end-of-game timer is a
+ * storage alarm, which wakes the object when it fires.
  */
 export class Room extends DurableObject<Env> {
   private core: RoomCore | null = null;
-  private sockets = new Map<WebSocket, string | null>(); // socket -> player id (after hello)
+  private code = "";
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.blockConcurrencyWhile(async () => {
+      const snap = await ctx.storage.get<RoomSnapshot>("room");
+      if (snap) { this.core = RoomCore.fromJSON(snap, () => MODES.classic.build()); this.code = snap.code; }
+    });
+  }
+
+  private getCore(code?: string): RoomCore {
+    if (!this.core) this.core = new RoomCore(code || this.code, () => MODES.classic.build());
+    return this.core;
+  }
 
   async fetch(req: Request): Promise<Response> {
     if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
-    const code = new URL(req.url).pathname.split("/")[3].toUpperCase();
-    if (!this.core) this.core = new RoomCore(code, () => MODES.classic.build());
+    this.code = new URL(req.url).pathname.split("/")[3].toUpperCase();
+    this.getCore(this.code);
     const pair = new WebSocketPair();
-    const ws = pair[1];
-    ws.accept();
-    this.sockets.set(ws, null);
-    ws.addEventListener("message", (ev) => this.onMessage(ws, ev.data));
-    ws.addEventListener("close", () => this.onClose(ws));
-    ws.addEventListener("error", () => this.onClose(ws));
+    this.ctx.acceptWebSocket(pair[1]);
+    pair[1].serializeAttachment({ id: null });
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
-  private deliver(out: Outbox[]) {
-    for (const [ws, id] of this.sockets) {
+  private idOf(ws: WebSocket): string | null {
+    return (ws.deserializeAttachment() as { id: string | null } | null)?.id ?? null;
+  }
+
+  /** Send messages, then save state and (re)arm the end-of-game alarm. */
+  private async deliver(out: Outbox[]) {
+    for (const ws of this.ctx.getWebSockets()) {
+      const id = this.idOf(ws);
       if (!id) continue;
       for (const o of out) {
         if (o.to !== "all" && o.to !== id) continue;
@@ -90,15 +112,19 @@ export class Room extends DurableObject<Env> {
         try { ws.send(JSON.stringify(msg)); } catch { /* closed */ }
       }
     }
-    const d = this.core?.nextDeadline();
-    if (d) void this.ctx.storage.setAlarm(d);
+    const core = this.core!;
+    await this.ctx.storage.put("room", core.toJSON());
+    const d = core.nextDeadline();
+    if (d) await this.ctx.storage.setAlarm(d);
+    else if (core.seats.size === 0) await this.ctx.storage.deleteAll(); // empty room: forget it
   }
 
-  private onMessage(ws: WebSocket, data: string | ArrayBuffer) {
-    const core = this.core!;
+  async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer) {
+    const core = this.getCore();
     let msg: ClientMsg;
     try { msg = JSON.parse(typeof data === "string" ? data : new TextDecoder().decode(data)); } catch { return; }
     const now = Date.now();
+    if (msg.t === "ping") { try { ws.send(JSON.stringify({ t: "pong", at: msg.at, server: now })); } catch { /* ignore */ } return; } // no state change
     const out: Outbox[] = [...core.tick(now)];
     if (msg.t === "hello") {
       const id = String(msg.player?.id ?? "").slice(0, 64);
@@ -106,28 +132,35 @@ export class Room extends DurableObject<Env> {
       const joined = core.join({ id, name: cleanName(msg.player?.name) }, now);
       if (joined.length === 1 && joined[0].msg.t === "error") {
         try { ws.send(JSON.stringify(joined[0].msg)); ws.close(4001, "unavailable"); } catch { /* ignore */ }
-        this.sockets.delete(ws);
         return;
       }
       // Same player on a new socket (refresh / reconnect): drop the old one.
-      for (const [other, oid] of this.sockets) if (other !== ws && oid === id) { this.sockets.delete(other); try { other.close(4000, "replaced"); } catch { /* ignore */ } }
-      this.sockets.set(ws, id);
+      for (const other of this.ctx.getWebSockets()) {
+        if (other !== ws && this.idOf(other) === id) { other.serializeAttachment({ id: null }); try { other.close(4000, "replaced"); } catch { /* ignore */ } }
+      }
+      ws.serializeAttachment({ id });
       out.push(...joined);
     } else {
-      const id = this.sockets.get(ws);
+      const id = this.idOf(ws);
       if (id) out.push(...core.handle(id, msg, now));
     }
-    this.deliver(out);
+    await this.deliver(out);
   }
 
-  private onClose(ws: WebSocket) {
-    const id = this.sockets.get(ws);
-    if (!this.sockets.delete(ws) || !id || !this.core) return;
-    this.deliver(this.core.leave(id, Date.now()));
+  async webSocketClose(ws: WebSocket) { await this.dropSocket(ws); }
+  async webSocketError(ws: WebSocket) { await this.dropSocket(ws); }
+
+  private async dropSocket(ws: WebSocket) {
+    const id = this.idOf(ws);
+    ws.serializeAttachment({ id: null });
+    if (!id || !this.core) return;
+    // Still connected on another socket? Then nothing changed.
+    if (this.ctx.getWebSockets().some((o) => o !== ws && this.idOf(o) === id)) return;
+    await this.deliver(this.core.leave(id, Date.now()));
   }
 
   async alarm() {
-    if (this.core) this.deliver(this.core.tick(Date.now()));
+    if (this.core) await this.deliver(this.core.tick(Date.now()));
   }
 }
 

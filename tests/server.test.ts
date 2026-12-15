@@ -6,6 +6,9 @@ import { MODES, todayKey } from "../src/core/modes";
 import { createGame, applyMove } from "../src/core/engine";
 import { encodeReplay } from "../src/replay/format";
 import type { GameState, Rect } from "../src/core/types";
+import { installFullLibrary } from "../src/core/fullLibrary";
+
+installFullLibrary();
 
 /** Find any clearable rectangle on a board (brute force). */
 function findMove(g: GameState): Rect | null {
@@ -86,6 +89,22 @@ test("leaving during countdown returns to the lobby; rematch resets", () => {
   room.handle(A.id, { t: "ready", ready: true }, 0); room.handle(B.id, { t: "ready", ready: true }, 0);
   room.leave(B.id, 100);
   assert.equal(room.phase, "waiting");
+});
+
+test("room survives being saved and restored mid-game (hibernation)", () => {
+  const room = new RoomCore("ABCDE", cfg);
+  room.join(A, 0); room.join(B, 0);
+  room.handle(A.id, { t: "ready", ready: true }, 0); room.handle(B.id, { t: "ready", ready: true }, 0);
+  const g = createGame(room.config!);
+  const r1 = findMove(g)!; applyMove(g, { rect: r1, t: 1 });
+  room.handle(A.id, { t: "move", move: { rect: r1, t: 1000 } }, COUNTDOWN_MS + 1000);
+  const restored = RoomCore.fromJSON(JSON.parse(JSON.stringify(room.toJSON())), cfg);
+  assert.equal(restored.phase, room.phase);
+  assert.equal(restored.seats.get(A.id)!.game!.score, room.seats.get(A.id)!.game!.score);
+  const r2 = findMove(g)!;
+  assert.equal(restored.handle(A.id, { t: "move", move: { rect: r2, t: 2000 } }, COUNTDOWN_MS + 2000)[0].msg.t, "score");
+  const end = restored.tick(COUNTDOWN_MS + restored.durationMs + LAG_ALLOWANCE_MS + 1).find((o) => o.msg.t === "end");
+  assert.ok(end);
 });
 
 test("daily: genuine run accepted, forged score and wrong board rejected", () => {

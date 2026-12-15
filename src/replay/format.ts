@@ -44,7 +44,14 @@ export function encodeReplay(r: Replay): string {
   return toBase64Url(JSON.stringify(packed));
 }
 
+/** Decode and verify (needs the board loaded: always true on the server). */
 export function decodeReplay(code: string): Replay | null {
+  const r = parseReplay(code);
+  try { return r && verifyReplay(r) ? r : null; } catch { return null; }
+}
+
+/** Decode only. In the browser: parseReplay -> ensureBoard(r.config) -> verifyReplay(r). */
+export function parseReplay(code: string): Replay | null {
   try {
     const p = JSON.parse(fromBase64Url(code));
     if (p.v !== 1 || !Array.isArray(p.c) || !Array.isArray(p.mv) || p.mv.length % 6 !== 0) return null;
@@ -60,8 +67,7 @@ export function decodeReplay(code: string): Replay | null {
       t += dt;
       moves.push({ t, ...(drag >= 0 ? { s: t - drag } : {}), rect: { r0, c0, r1, c1 } });
     }
-    const r: Replay = { v: 1, mode: String(p.m), config, moves, score: p.s, durationMs: p.e, date: p.d, player: p.p };
-    return verifyReplay(r) ? r : null; // reject tampered or corrupt replays
+    return { v: 1, mode: String(p.m), config, moves, score: p.s, durationMs: p.e, date: p.d, player: p.p };
   } catch {
     return null;
   }

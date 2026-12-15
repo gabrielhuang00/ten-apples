@@ -1,6 +1,6 @@
 import { mulberry32, randInt, type Rng } from "./rng";
 import type { GameConfig } from "./types";
-import { BOARDS, BOARD_COUNT, BOARD_LEN } from "./boardLibrary";
+import { BOARD_COUNT } from "./boardMeta";
 
 /**
  * Board generators are pluggable. Add new ones here and reference them by id
@@ -48,14 +48,24 @@ function scramble(cells: number[], { target, scramble: amount = 0 }: GameConfig,
 }
 
 /**
- * MVP: boards come from a curated library. The seed picks the board
- * (seed % count), so replays and server verification still work.
- * Library boards are always 17x10.
+ * Where library boards come from. The server and the single-file preview
+ * install the whole library (fullLibrary.ts); the deployed game installs a
+ * store that fetches boards in chunks on demand (boardStore.ts). Either way,
+ * a board must be loaded before a game on it is created.
  */
+export interface BoardSource { get(index: number): string | null; }
+let source: BoardSource = { get: () => null };
+export function setBoardSource(s: BoardSource) { source = s; }
+
+/** Library index a config refers to. */
+export function boardIndex(config: GameConfig): number { return (config.seed >>> 0) % BOARD_COUNT; }
+
+/** MVP: boards come from a curated library; the seed picks the board. Always 17x10. */
 export function libraryBoard(config: GameConfig): number[] {
-  if (config.rows * config.cols !== BOARD_LEN) throw new Error("library boards are 17x10");
-  const i = (config.seed >>> 0) % BOARD_COUNT;
-  return Array.from(BOARDS.slice(i * BOARD_LEN, (i + 1) * BOARD_LEN), Number);
+  if (config.rows * config.cols !== 170) throw new Error("library boards are 17x10");
+  const b = source.get(boardIndex(config));
+  if (!b) throw new Error(`board ${boardIndex(config)} isn't loaded yet`);
+  return Array.from(b, Number);
 }
 
 /** Classic: uniform 1..9, total adjusted to a multiple of the target. */

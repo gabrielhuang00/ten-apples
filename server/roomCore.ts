@@ -23,6 +23,11 @@ interface Seat {
 
 export interface Outbox { to: string | "all"; msg: ServerMsg; }
 
+export interface RoomSnapshot {
+  code: string; phase: RoomPhase; config: GameConfig | null; startAt: number; durationMs: number;
+  seats: { info: PlayerInfo; connected: boolean; ready: boolean; game: GameState | null }[];
+}
+
 export class RoomCore {
   phase: RoomPhase = "waiting";
   seats = new Map<string, Seat>();
@@ -31,6 +36,21 @@ export class RoomCore {
   durationMs = 120_000;
 
   constructor(readonly code: string, private makeConfig: () => GameConfig) {}
+
+  // ---- Persistence: rooms sleep between messages, so their state is saved after every change ----
+  toJSON(): RoomSnapshot {
+    return {
+      code: this.code, phase: this.phase, config: this.config, startAt: this.startAt, durationMs: this.durationMs,
+      seats: [...this.seats.values()].map((s) => ({ ...s, info: { ...s.info } })),
+    };
+  }
+
+  static fromJSON(snap: RoomSnapshot, makeConfig: () => GameConfig): RoomCore {
+    const r = new RoomCore(snap.code, makeConfig);
+    r.phase = snap.phase; r.config = snap.config; r.startAt = snap.startAt; r.durationMs = snap.durationMs;
+    for (const seat of snap.seats) r.seats.set(seat.info.id, seat);
+    return r;
+  }
 
   /** A socket said hello. Returns messages to send. Max two seats; a returning id reclaims its seat. */
   join(player: PlayerInfo, now: number): Outbox[] {

@@ -1,5 +1,5 @@
 import { randomSeed } from "./rng";
-import { BOARD_COUNT } from "./boardLibrary";
+import { BOARD_COUNT } from "./boardMeta";
 import type { GameConfig } from "./types";
 
 /**

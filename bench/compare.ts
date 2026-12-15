@@ -2,6 +2,8 @@ import { readFileSync } from "fs";
 import { greedy, bestRandom, initialMoves } from "./solver";
 import { createGame } from "../src/core/engine";
 import { MODES } from "../src/core/modes";
+import { installFullLibrary } from "../src/core/fullLibrary";
+installFullLibrary();
 const theirs = readFileSync(new URL("./fruitbox_boards.txt", import.meta.url), "utf8").split(/\s+/).filter(Boolean);
 const ours = (scramble: number) => Array.from({ length: 100 }, (_, i) => createGame({ ...MODES.zen.build({ seed: 5000 + i }), scramble }).cells.join(""));
 const stats = (name: string, boards: string[]) => {

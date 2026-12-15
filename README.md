@@ -16,7 +16,8 @@ npm run build:single   # one self-contained HTML file -> dist-single/index.html
 | `src/core/` | **Pure, deterministic engine.** No DOM. `createGame`, `applyMove`, `replay`, `hasAnyMove`. Seeded RNG. | Running the same code on the server to verify scores and run multiplayer. |
 | `src/core/modes.ts` | Modes are config presets (`rows`, `cols`, `target`, `timeLimitMs`, `seed`, `generator`). | Adding an entry. Board variants and time controls need no engine changes. |
 | `src/core/board.ts` | Pluggable board generators: `library` (MVP, curated boards in `boardLibrary.ts`), `solvable`, `random`. All modes use `BOARD_SOURCE` in `modes.ts`. | Adding a generator id and pointing `BOARD_SOURCE` at it. |
-| `scripts/build-library.py` | Validates a boards file (one 170-digit board per line) and regenerates `boardLibrary.ts`. | `python3 scripts/build-library.py <file>` |
+| `scripts/build-library.py` | Validates a boards file (one 170-digit board per line) and regenerates `boardMeta.ts` (count/version, in the bundle), `boardLibrary.ts` (all boards; server + preview only) and `public/boards/<version>/<n>.txt` (100-board chunks the game fetches on demand, cached forever). Order is preserved so daily indices never change. | `python3 scripts/build-library.py <file>` |
+| `src/core/boardStore.ts` | Browser board loading: `ensureBoard(config)` before creating a game; `prefetchBoard` warms the cache. | |
 | `bench/` | Board benchmark (`npx tsx bench/compare.ts`): greedy score, opening moves, digit mix. | Use it to tune a future generator against the library. |
 | `src/skins/` | Skins are **pure data** (colours, fruit shape, font). The renderer reads only the active skin. | Adding an entry to `SKINS`. Set `requires: "skin:<id>"` to make it paid. |
 | `src/commerce/entitlements.ts` | The game only ever asks `ent.has("…")`. | Swapping `LocalEntitlements` for a backend-synced store. |
