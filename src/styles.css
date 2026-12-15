@@ -196,6 +196,8 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 .actions .link, .result-card .muted { color: var(--card-muted); }
 .ad-slot { width: min(440px, 100%); min-height: 110px; text-align: center; }
 .ad-slot:empty { display: none; }
+/* When AdSense has no ad to show (e.g. before approval), collapse the space instead of leaving a blank box. */
+.ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
 .ad-label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .04em; margin-bottom: 4px; }
 
 /* ---------- Modals ---------- */
