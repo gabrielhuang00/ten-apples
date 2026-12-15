@@ -24,6 +24,8 @@ export class CanvasRenderer {
   layout!: Layout;
   private pops: Pop[] = [];
   private floats: Float[] = [];
+  private fire = { from: 0, until: 0 };
+  private embers: { x: number; y: number; vx: number; vy: number; t0: number; life: number; r: number }[] = [];
   private shake = { t0: 0 };
   private measured: [number, number] = [-1, -1]; // canvas client size at the last resize()
 
@@ -145,6 +147,12 @@ export class CanvasRenderer {
 
   invalid(now: number) { this.shake.t0 = now; }
 
+  /** Light the board up for `ms` (extends an existing fire without restarting its fade-in). */
+  setFire(now: number, ms: number) {
+    if (now > this.fire.until) this.fire.from = now;
+    this.fire.until = Math.max(this.fire.until, now + ms);
+  }
+
   /** Floating "+n" text above the centre of the cleared apples. */
   addFloat(text: string, indices: number[], cols: number, now: number, big = false) {
     if (!indices.length) return;
@@ -174,6 +182,7 @@ export class CanvasRenderer {
     const sx = shakeDt < 180 ? Math.sin(shakeDt / 18) * 4 * (1 - shakeDt / 180) : 0;
     ctx.save();
     ctx.translate(sx, 0);
+    this.drawFire(bw, bh, now); // behind the frame: a warm glow
     this.drawFrame(bw, bh);
 
     // Which logical cells are currently selected?
@@ -250,6 +259,52 @@ export class CanvasRenderer {
         ctx.fillStyle = valid ? C.selectionValid : sel.sum > target ? C.danger : C.selection; ctx.fill();
         ctx.fillStyle = "#fff"; ctx.fillText(label, lx, ly + 1);
       }
+    }
+    ctx.restore();
+  }
+
+  /**
+   * "On fire": a soft flickering glow around the crate plus a few embers
+   * drifting up from its edges. Deliberately understated so the board stays
+   * clean and readable; it fades in over 0.25 s and out over the last 0.8 s.
+   */
+  private drawFire(bw: number, bh: number, now: number) {
+    const { ctx } = this;
+    const L = this.layout, color = this.skin.colors.fire;
+    const on = now < this.fire.until;
+    if (!on && this.embers.length === 0) return;
+    const k = on ? Math.min(1, (now - this.fire.from) / 250, (this.fire.until - now) / 800) : 0;
+    const pad = this.skin.frameStyle === "crate" ? 14 : 8;
+    const x = L.ox - pad, y = L.oy - pad, w = bw + pad * 2, h = bh + pad * 2;
+    if (k > 0) {
+      const flicker = 0.75 + 0.25 * Math.sin(now / 70) * Math.sin(now / 113);
+      ctx.save();
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 40 * k * flicker;
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.9 * k;
+      ctx.lineWidth = 5;
+      roundRect(ctx, x, y, w, h, 16);
+      ctx.stroke();
+      ctx.stroke(); // second pass: a stronger halo outside the frame
+      ctx.restore();
+      // Spawn a few embers along the top and sides.
+      if (Math.random() < 0.55 * k && this.embers.length < 28) {
+        const side = Math.random();
+        const ex = side < 0.5 ? x + Math.random() * w : (side < 0.75 ? x : x + w);
+        const ey = side < 0.5 ? y : y + Math.random() * h;
+        this.embers.push({ x: ex, y: ey, vx: (Math.random() - 0.5) * 0.02, vy: -0.03 - Math.random() * 0.04, t0: now, life: 700 + Math.random() * 600, r: 1.5 + Math.random() * 1.8 });
+      }
+    }
+    this.embers = this.embers.filter((e) => now - e.t0 < e.life);
+    ctx.save();
+    ctx.fillStyle = color;
+    for (const e of this.embers) {
+      const t = now - e.t0, a = 1 - t / e.life;
+      ctx.globalAlpha = 0.8 * a;
+      ctx.beginPath();
+      ctx.arc(e.x + e.vx * t, e.y + e.vy * t, e.r * (0.6 + 0.4 * a), 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }

@@ -36,6 +36,7 @@ export interface Skin {
     // Board frame
     frame: string;          // crate wood (or plain border)
     frameDark: string;      // plank seams / shadow
+    fire: string;           // "on fire" glow and embers
   };
   frameStyle: "crate" | "plain";
   fruit: {

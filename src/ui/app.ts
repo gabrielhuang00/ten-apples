@@ -8,7 +8,7 @@ import type { Skin } from "../skins/types";
 import { LocalEntitlements } from "../commerce/entitlements";
 import { CATALOG, DevPaymentProvider, type PaymentProvider } from "../commerce/catalog";
 import { AdService } from "../ads/adService";
-import { Feedback } from "./feedback";
+import { Feedback, MAX_STREAK } from "./feedback";
 import { Stats } from "./stats";
 import { Music } from "./music";
 import { shareOrCopy } from "./share";
@@ -447,8 +447,10 @@ export class App {
       this.renderer.addPops(res.cleared, res.cleared.map((k) => before[k]), nowP);
       this.renderer.addFloat(`+${res.cleared.length}`, res.cleared, s.config.cols, nowP, res.cleared.length >= 4);
       this.fx.clear(res.cleared.length, this.streak);
+      if (this.streak === MAX_STREAK) { this.fx.onFire(); this.renderer.setFire(nowP, 4000); this.combo("On fire!"); }
+      else if (this.streak > MAX_STREAK) this.renderer.setFire(nowP, 3000); // keep it burning while the streak lasts
       if (res.cleared.length >= 5) this.combo(`${res.cleared.length}-apple clear!`);
-      else if (this.streak >= 2 && this.streak % 2 === 0) this.combo(`Combo ×${this.streak + 1}`);
+      else if (this.streak >= 2 && this.streak % 2 === 0 && this.streak < MAX_STREAK) this.combo(`Combo ×${this.streak + 1}`);
       $("#hud-score").textContent = String(s.score);
       if (this.versus) {
         this.online.room?.send({ t: "move", move: s.moves[s.moves.length - 1] });
