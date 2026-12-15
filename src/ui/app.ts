@@ -109,7 +109,6 @@ export class App {
 
   private bind() {
     startPointerDetection();
-    document.title = GAME_NAME;
     $("#title").textContent = GAME_NAME;
     document.addEventListener("pointerdown", () => this.unlockAudio(), { once: false, passive: true });
 

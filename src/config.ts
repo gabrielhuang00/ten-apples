@@ -1,5 +1,6 @@
-// Branding lives in one place. Placeholder name — swap when you pick yours.
-export const GAME_NAME = "Ten Apples";
+// Branding lives in one place.
+export const GAME_NAME = "Fruitbox";
+export const SITE_URL = "https://fruitbox.dev";
 
 /**
  * Drag forgiveness, in fractions of a cell, per input type. If a drag edge

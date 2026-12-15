@@ -5,6 +5,12 @@
   "name": "ten-apples",
   "main": "server/worker.ts",
   "compatibility_date": "2026-12-01",
+  // fruitbox.dev is a zone in this Cloudflare account; deploys attach it (and www) to this Worker.
+  // The workers.dev address keeps working so older shared links still open.
+  "routes": [
+    { "pattern": "fruitbox.dev", "custom_domain": true },
+    { "pattern": "www.fruitbox.dev", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

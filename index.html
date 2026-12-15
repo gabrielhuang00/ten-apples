@@ -4,9 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <meta name="theme-color" content="#1d4d32" />
-  <title>Ten Apples</title>
+  <title>Fruitbox: daily apple puzzle</title>
   <meta name="claude:search" content="A browser number puzzle game where you drag a box around numbered apples that add up to exactly ten to clear them. The home screen leads with a daily board everyone shares, plus Classic, Blitz and Zen modes and unlockable skins. Deep orchard green with red apples and a wooden crate board; also playable on phones." />
-  <meta name="description" content="Drag a box around apples that add up to 10. One new board every day, same for everyone." />
+  <meta name="description" content="Box apples that add up to 10. A free puzzle game with a new board every day, the same for everyone, plus 1v1 races with friends." />
+  <link rel="canonical" href="https://fruitbox.dev/" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-title" content="Fruitbox" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Fruitbox" />
+  <meta property="og:title" content="Fruitbox: box apples that add up to 10" />
+  <meta property="og:description" content="A free puzzle game with a new board every day. Race friends 1v1 and climb the daily leaderboard." />
+  <meta property="og:url" content="https://fruitbox.dev/" />
+  <meta property="og:image" content="https://fruitbox.dev/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Fruitbox: a wooden crate of numbered apples with 3 and 7 boxed together to make 10." />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -29,7 +44,7 @@
   <!-- ===================== HOME ===================== -->
   <main id="menu" class="screen" hidden>
     <header class="nav">
-      <a class="brand" href="#" aria-label="Ten Apples home"><svg><use href="#apple"/></svg><span>Ten Apples</span></a>
+      <a class="brand" href="#" aria-label="Fruitbox home"><svg><use href="#apple"/></svg><span>Fruitbox</span></a>
       <nav class="nav-links">
         <button data-info="how">How to play</button>
         <button data-info="strategy">Strategy</button>
@@ -51,7 +66,7 @@
         </div>
       </div>
       <span id="date-stamp" class="stamp"></span>
-      <h1 id="title">Ten Apples</h1>
+      <h1 id="title">Fruitbox</h1>
       <p class="tagline">Box apples that add up to 10. Clear the crate.</p>
 
       <button id="btn-daily" class="cta">
@@ -109,7 +124,7 @@
       <p id="ad-free-note" class="muted small" hidden>Ad-free forever. Thanks for supporting the game.</p>
     </section>
 
-    <footer class="foot muted small">One new board every day at midnight.</footer>
+    <footer class="foot muted small">One new board every day at midnight.<br /><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
   </main>
 
   <!-- ===================== GAME ===================== -->
@@ -295,6 +310,7 @@
           <dt>Can every apple be cleared?</dt><dd>A perfect 170 is possible but rare. It takes planning, not just speed.</dd>
           <dt>Where is my progress saved?</dt><dd>In this browser, on this device. Clearing your browser data resets it. Accounts that sync across devices are on the way.</dd>
           <dt>Can I share a replay?</dt><dd>Yes. Open a replay and tap Copy link. Anyone with the link can watch the run.</dd>
+          <dt>What data do you keep?</dt><dd>Very little: your progress stays in your browser, and only your display name and daily runs go to the leaderboard. See the <a href="/privacy">privacy policy</a>.</dd>
         </dl>
       </section>
     </div>

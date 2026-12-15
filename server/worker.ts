@@ -8,7 +8,7 @@ import { RoomCore, type Outbox, type RoomSnapshot } from "./roomCore";
 import { validateDaily } from "./dailyCore";
 
 /**
- * Ten Apples server, on Cloudflare Workers.
+ * Fruitbox server, on Cloudflare Workers.
  *   /api/room/new            -> { code }            create a private 1v1 room
  *   /api/room/:code/ws       -> WebSocket           join a room (Room Durable Object)
  *   /api/quick/ws            -> WebSocket           quick match queue (Matchmaker Durable Object)

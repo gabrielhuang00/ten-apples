@@ -144,7 +144,9 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 .skin .sw { width: 36px; height: 36px; border-radius: 10px; background: var(--sw-bg); display: grid; place-items: center; border: 3px solid var(--sw-frame); }
 .skin .sw i { width: 16px; height: 16px; border-radius: 50%; background: var(--sw-fruit); }
 .skin .lock { font-size: 13px; color: var(--gold); }
-.foot { margin-top: auto; text-align: center; }
+.foot { margin-top: auto; text-align: center; line-height: 1.8; }
+.foot a { color: var(--muted); }
+.faq a { color: var(--cta); }
 
 /* ---------- Game ---------- */
 .game { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; height: 100dvh; min-height: 0; padding-left: 10px; padding-right: 10px; gap: 8px; }

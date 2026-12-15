@@ -4,6 +4,7 @@ import { getPlayer, setName } from "../net/identity";
 import { isRoomCode, type PublicPlayer, type ServerMsg } from "../net/protocol";
 import { RoomClient, quickMatch } from "../net/roomClient";
 import { shareOrCopy } from "./share";
+import { GAME_NAME } from "../config";
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -55,7 +56,7 @@ export class Online {
     $("#btn-invite").onclick = () => {
       if (!this.room) return;
       const url = `${location.origin}/?room=${this.room.code}`;
-      shareOrCopy(`Race me in Ten Apples! Room ${this.room.code}`, { url }).then((o) => o === "copied" && this.host.toast("Invite link copied"));
+      shareOrCopy(`Race me in ${GAME_NAME}! Room ${this.room.code}`, { url }).then((o) => o === "copied" && this.host.toast("Invite link copied"));
     };
     this.paintName();
   }

@@ -1,0 +1,16 @@
+:root { color-scheme: light; --bg: #1d4d32; --card: #fff6e5; --ink: #2a2118; --muted: #6f5d49; --red: #e0412f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px 48px; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 6px 0 18px; }
+.top a { color: #fff6e5; text-decoration: none; font-weight: 800; }
+.top a.home { font-size: 20px; }
+article { background: var(--card); border-radius: 22px; padding: 28px 24px; box-shadow: 0 8px 0 rgba(0,0,0,.2); }
+h1 { font-size: 34px; line-height: 1.1; margin: 0 0 6px; }
+h2 { font-size: 21px; margin: 28px 0 6px; }
+p, li { max-width: 68ch; }
+.date { color: var(--muted); margin: 0 0 18px; }
+a { color: var(--red); }
+ul { padding-left: 22px; }
+footer { color: #b9d2bd; text-align: center; margin-top: 22px; font-size: 15px; }
+footer a { color: #fff6e5; }
