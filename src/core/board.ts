@@ -57,6 +57,11 @@ export interface BoardSource { get(index: number): string | null; }
 let source: BoardSource = { get: () => null };
 export function setBoardSource(s: BoardSource) { source = s; }
 
+/** Is this config's board available right now? */
+export function boardLoaded(config: GameConfig): boolean {
+  return config.generator !== "library" || source.get(boardIndex(config)) !== null;
+}
+
 /** Library index a config refers to. */
 export function boardIndex(config: GameConfig): number { return (config.seed >>> 0) % BOARD_COUNT; }
 

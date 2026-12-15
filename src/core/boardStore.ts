@@ -1,5 +1,5 @@
 import { BOARD_CHUNK, BOARD_COUNT, BOARD_LEN, BOARD_VERSION } from "./boardMeta";
-import { boardIndex, setBoardSource } from "./board";
+import { boardIndex, boardLoaded, setBoardSource } from "./board";
 import type { GameConfig } from "./types";
 
 /**
@@ -38,7 +38,7 @@ export function installBoardStore() {
 
 /** Resolve once the board for this config is loaded (retries once on a network blip). */
 export async function ensureBoard(config: GameConfig): Promise<void> {
-  if (config.generator !== "library") return;
+  if (boardLoaded(config)) return; // already here (or the full library is installed)
   const n = Math.floor(boardIndex(config) / BOARD_CHUNK);
   try { await loadChunk(n); } catch { await loadChunk(n); }
 }
