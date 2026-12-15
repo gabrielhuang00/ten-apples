@@ -4,9 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <meta name="theme-color" content="#1d4d32" />
-  <title>Fruitbox: daily apple puzzle</title>
-  <meta name="claude:search" content="A browser number puzzle game where you drag a box around numbered apples that add up to exactly ten to clear them. The home screen leads with a daily board everyone shares, plus Classic, Blitz and Zen modes and unlockable skins. Deep orchard green with red apples and a wooden crate board; also playable on phones." />
+  <title>Fruitbox · Daily apple puzzle: make 10, clear the crate</title>
+  <meta name="claude:search" content="A browser number puzzle game where you drag a box around numbered apples that add up to exactly ten to clear them. The home screen leads with a daily board everyone shares, plus Classic and Zen modes, 1v1 races and leaderboards. Deep orchard green with red apples and a wooden crate board; also playable on phones." />
   <meta name="description" content="Box apples that add up to 10. A free puzzle game with a new board every day, the same for everyone, plus 1v1 races with friends." />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@graph":[
+    {"@type":"WebSite","name":"Fruitbox","url":"https://fruitbox.dev/"},
+    {"@type":"VideoGame","name":"Fruitbox","url":"https://fruitbox.dev/","image":"https://fruitbox.dev/og.png",
+     "description":"A free daily number puzzle: drag a box around apples that add up to exactly 10 to clear them. New board every day, 1v1 races and leaderboards.",
+     "genre":["Puzzle","Number puzzle"],"gamePlatform":["Web browser"],"applicationCategory":"Game","operatingSystem":"Any",
+     "playMode":["SinglePlayer","MultiPlayer"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  ]}
+  </script>
   <link rel="canonical" href="https://fruitbox.dev/" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -120,13 +129,13 @@
       </form>
     </section>
 
-    <section class="more">
+    <section class="more" id="crates" hidden><!-- Crates/shop hidden for now: monetization is ads only. Remove "hidden" to bring it back. -->
       <div class="row-head"><h2>Crates</h2><button id="btn-shop" class="link">Shop</button></div>
       <div id="skins" class="skins"></div>
       <p id="ad-free-note" class="muted small" hidden>Ad-free forever. Thanks for supporting the game.</p>
     </section>
 
-    <footer class="foot muted small">One new board every day at midnight.<br /><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
+    <footer class="foot muted small">One new board every day at midnight.<br /><a href="/how-to-play">How to play</a> · <a href="/strategy">Strategy</a> · <a href="/faq">FAQ</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
   </main>
 
   <!-- ===================== GAME ===================== -->
@@ -306,7 +315,7 @@
 
       <section data-page="faq" hidden>
         <dl class="faq">
-          <dt>Is it free?</dt><dd>Yes. Ads keep it free, and they never appear while you're playing a round. Optional crate skins can be unlocked, and buying one also removes the game's ads for good.</dd>
+          <dt>Is it free?</dt><dd>Yes, completely. Ads keep it free, and they never appear while you're playing a round.</dd>
           <dt>When does the daily board change?</dt><dd>At midnight, your local time. Everyone plays the same board that day.</dd>
           <dt>Can I play the daily board again?</dt><dd>You get one try per day, but you can watch your replay from the results screen and practise in Classic.</dd>
           <dt>Can every apple be cleared?</dt><dd>A perfect 170 is possible but rare. It takes planning, not just speed.</dd>

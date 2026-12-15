@@ -28,6 +28,9 @@ import { OvershootTracker } from "../input/overshoot";
 import { profileFor, startPointerDetection } from "../input/device";
 import { chooseSelection } from "../input/snap";
 
+/** Crates (skins) + shop UI. Off for now: monetization is ads only. The skin/entitlement code stays in place. */
+const SHOP_ENABLED = false;
+
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
 export class App {
@@ -64,7 +67,8 @@ export class App {
     let saved = "orchard";
     try { saved = localStorage.getItem("ag.skin") ?? saved; } catch { /* ignore */ }
     const s = getSkin(saved);
-    this.skin = canUseSkin(s, this.ent) ? s : SKINS[0];
+    // While the shop is hidden (ads-only monetization), everyone plays on the default crate.
+    this.skin = SHOP_ENABLED && canUseSkin(s, this.ent) ? s : SKINS[0];
     this.renderer = new CanvasRenderer($<HTMLCanvasElement>("#board"), this.skin);
     this.applySkinCss();
     this.ent.onChange(() => { this.renderMenu(); this.renderShop(); });
