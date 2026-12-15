@@ -192,7 +192,9 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 .actions .cta { width: 100%; }
 .actions .pill { width: 100%; background: color-mix(in srgb, var(--card-text) 9%, transparent); color: var(--card-text); }
 .actions .link, .result-card .muted { color: var(--card-muted); }
+.ad-slot { width: min(440px, 100%); min-height: 110px; text-align: center; }
 .ad-slot:empty { display: none; }
+.ad-label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .04em; margin-bottom: 4px; }
 
 /* ---------- Modals ---------- */
 .modal { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.5); display: grid; place-items: end center; padding: 12px; }

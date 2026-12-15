@@ -8,6 +8,7 @@ import type { Skin } from "../skins/types";
 import { LocalEntitlements } from "../commerce/entitlements";
 import { CATALOG, DevPaymentProvider, type PaymentProvider } from "../commerce/catalog";
 import { AdService } from "../ads/adService";
+import { AdSenseNetwork } from "../ads/adsense";
 import { Feedback, MAX_STREAK } from "./feedback";
 import { Stats } from "./stats";
 import { Music } from "./music";
@@ -32,7 +33,7 @@ const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySe
 export class App {
   private ent = new LocalEntitlements();
   private payments: PaymentProvider = new DevPaymentProvider(this.ent);
-  private ads = new AdService(this.ent);
+  private ads = new AdService(this.ent, new AdSenseNetwork());
   private fx = new Feedback();
   private skin: Skin;
   private renderer: CanvasRenderer;
@@ -96,6 +97,7 @@ export class App {
 
   // ---------- screens ----------
   private show(id: "menu" | "game" | "results" | "replay" | "lobby") {
+    if (id !== "results") this.ads.hide("results_banner");
     for (const s of ["menu", "game", "results", "replay", "lobby"]) $(`#${s}`).hidden = s !== id;
     this.music.setMood(id === "game" ? "game" : "menu");
     window.scrollTo(0, 0);
