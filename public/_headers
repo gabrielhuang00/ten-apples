@@ -1,3 +1,8 @@
 # Board chunks live under a content-hashed folder, so they never change: cache forever.
 /boards/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Social video files: let the uploader page fetch them.
+/media/*
+  Access-Control-Allow-Origin: *
+  X-Robots-Tag: noindex
