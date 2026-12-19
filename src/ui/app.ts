@@ -18,7 +18,7 @@ import { Api, serverAvailable } from "../net/api";
 import { getPlayer } from "../net/identity";
 import { encodeReplay } from "../replay/format";
 import type { GameConfig } from "../core/types";
-import type { ServerMsg } from "../net/protocol";
+import type { LeaderboardResponse, ServerMsg } from "../net/protocol";
 import { ReplayScreen } from "./replayScreen";
 import { LocalReplays } from "../replay/store";
 import { parseReplay, verifyReplay, type Replay } from "../replay/format";
@@ -135,6 +135,8 @@ export class App {
       this.start(this.mode);
     };
     $("#btn-done-again").onclick = () => this.startDailyPractice();
+    $("#btn-next-classic").onclick = () => { this.ads.show("between_rounds"); void this.start(MODES.classic); };
+    $("#btn-lb-all").onclick = () => this.openLeaderboard();
     // Tapping the score on the result card opens the full result screen.
     $(".done-score").onclick = () => { const d = Stats.daily(todayKey()); if (d) this.showDailyResult(d.score, d.total); };
     $("#btn-menu").onclick = () => { if (this.online.inRoom) this.online.leave(); else { this.renderMenu(); this.show("menu"); } };
@@ -187,6 +189,8 @@ export class App {
     });
     window.addEventListener("resize", () => this.state && this.renderer.resize(this.state));
     setInterval(() => { if (!$("#menu").hidden) this.renderCountdown(); }, 30_000);
+    // Keep the home leaderboard fresh while someone sits on the menu.
+    setInterval(() => { if (!$("#menu").hidden && !document.hidden) void this.loadHomeLeaderboard(); }, 60_000);
   }
 
   private spawnLeaves() {
@@ -227,6 +231,8 @@ export class App {
         Api.dailyTop(today, getPlayer().id).then((d) => { if (d.you) b.textContent = `#${d.you.rank} of ${d.total} · Leaderboard`; }).catch(() => {});
       });
     }
+
+    void this.loadHomeLeaderboard();
 
     const streak = Stats.streak(today);
     const sEl = $("#stat-streak");
@@ -535,11 +541,17 @@ export class App {
     $("#res-preview").textContent = shareText(score, total, this.mode, false);
     $("#res-preview").hidden = !!this.versus;
     const v = this.versus?.result ? this.versus : null;
-    $("#btn-again").hidden = !!this.versus;
-    $("#btn-again").textContent = daily ? "Play again (practice)" : "Play again";
     const official = daily ? Stats.daily(todayKey()) : null;
+    // What to do next comes first. After a daily (official or practice): a fresh Classic board,
+    // or the same board again with nothing at stake. After Classic/Zen: just go again.
+    $("#res-next-up").hidden = !!this.versus;
+    $("#btn-next-classic").hidden = !daily;
+    $("#btn-again").className = daily ? "cta small alt" : "cta small";
+    $("#btn-again").textContent = daily ? (this.practice ? "Practice this board again" : "Practice this board") : "Play again";
+    $("#res-next-label").textContent = daily ? "Keep playing" : "One more?";
+    $("#res-next-note").hidden = !daily;
+    $("#res-next-note").textContent = "Practice runs don't change your score or streak.";
     $("#btn-rematch").hidden = !v;
-    $("#btn-share").className = v ? "pill" : "cta small"; // in 1v1, Rematch is the main action
     $("#btn-leaderboard").hidden = !daily;
     $("#res-rank").hidden = !daily || !$("#res-rank").textContent;
     $("#res-versus").hidden = !v;
@@ -559,7 +571,7 @@ export class App {
       if (r.reason === "cleared") $("#res-prev").textContent = "Board cleared!";
     }
     $("#btn-watch").hidden = !this.lastReplay || this.lastReplay.moves.length === 0;
-    $("#res-next").textContent = daily ? `${this.renderCountdown()}. Come back tomorrow.` : "";
+    $("#res-next").textContent = daily ? `${this.renderCountdown()}.` : "";
     if (this.practice) {
       $("#res-mode").textContent = `Daily #${dailyNumber()} · practice`;
       $("#res-prev").textContent = official ? `Practice only. Your official score is ${official.score}.` : "Practice only.";
@@ -569,6 +581,8 @@ export class App {
     } else {
       $("#btn-share").hidden = false;
     }
+    $("#btn-share").textContent = daily && !this.practice ? "Share result" : "Share";
+    $("#btn-share").className = daily ? "pill accent" : "pill"; // only the daily result is worth pushing
     this.show("results");
     // Count up the score and fill the meter
     const el = $("#res-score"), meter = $("#res-meter");
@@ -633,23 +647,47 @@ export class App {
     this.online.askName(() => void send(), true);
   }
 
-  private async openLeaderboard() {
+  /** Top scores for today, always on the home screen. Hidden when there's no server (previews). */
+  private async loadHomeLeaderboard() {
     const date = todayKey();
-    $("#boardbox").hidden = false;
-    $("#board-title").textContent = `Daily #${dailyNumber(date)} leaderboard`;
-    $("#board-status").textContent = "Loading…";
-    $("#board-list").innerHTML = "";
+    const sec = $("#home-lb");
+    if (!(await serverAvailable())) { sec.hidden = true; return; }
+    sec.hidden = false;
+    $("#lb-title").textContent = `Daily #${dailyNumber(date)} top scores`;
+    const list = $("#lb-list");
+    if (!list.children.length) $("#lb-status").textContent = "Loading…";
     try {
       const data = await Api.dailyTop(date, getPlayer().id);
-      $("#board-status").textContent = data.total ? `${data.total} player${data.total === 1 ? "" : "s"} today` : "No runs yet today. Be the first!";
-      const rows = [...data.entries];
-      if (data.you && !rows.some((e) => e.you)) rows.push(data.you);
-      for (const e of rows) {
-        const li = document.createElement("li");
-        if (e.you) li.className = "you";
-        li.innerHTML = `<span class="rk">${e.rank}</span><span class="nm"></span><span class="sc">${e.score}</span>`;
-        (li.querySelector(".nm") as HTMLElement).textContent = e.you ? `${e.name} (you)` : e.name;
-        const watch = document.createElement("button");
+      if (date !== todayKey()) return; // day rolled over mid-request
+      const locked = !Stats.daily(date);
+      $("#lb-status").textContent = !data.total ? "No runs yet today. Be the first!"
+        : locked ? "Replays unlock after you play today's board." : "";
+      $("#btn-lb-all").hidden = data.total <= 5;
+      this.renderBoardRows(list, data, date, { limit: 5, locked });
+    } catch {
+      if (!list.children.length) $("#lb-status").textContent = "Couldn't load today's scores.";
+    }
+  }
+
+  /** Leaderboard rows (rank, name, score, time, Watch). Replays stay locked until you've played today's
+   * board yourself, so nobody can study the top run before their one official try. */
+  private renderBoardRows(list: HTMLElement, data: LeaderboardResponse, date: string, opts: { limit?: number; locked: boolean }) {
+    list.innerHTML = "";
+    const rows = data.entries.slice(0, opts.limit ?? data.entries.length);
+    if (data.you && !rows.some((e) => e.you)) rows.push(data.you);
+    for (const e of rows) {
+      const li = document.createElement("li");
+      if (e.you) li.className = "you";
+      li.innerHTML = `<span class="rk">${e.rank}</span><span class="nm"></span><span class="sc">${e.score}</span><span class="tm">${fmtTime(Math.min(e.timeMs, MODES.daily.build().timeLimitMs ?? e.timeMs))}</span>`;
+      (li.querySelector(".nm") as HTMLElement).textContent = e.you ? `${e.name} (you)` : e.name;
+      const watch = document.createElement("button");
+      if (opts.locked) {
+        watch.className = "pill locked";
+        watch.innerHTML = ICON_LOCK;
+        watch.setAttribute("aria-label", "Play today's board to unlock replays");
+        watch.title = "Play today's board to unlock replays";
+        watch.onclick = () => this.toast("Play today's board first to unlock replays");
+      } else {
         watch.className = "pill"; watch.textContent = "Watch";
         watch.onclick = async () => {
           try {
@@ -660,9 +698,24 @@ export class App {
             void this.openReplay(r, () => { this.renderMenu(); this.show("menu"); });
           } catch { this.toast("Couldn't load that replay"); }
         };
-        li.appendChild(watch);
-        $("#board-list").appendChild(li);
       }
+      li.appendChild(watch);
+      list.appendChild(li);
+    }
+  }
+
+  private async openLeaderboard() {
+    const date = todayKey();
+    $("#boardbox").hidden = false;
+    $("#board-title").textContent = `Daily #${dailyNumber(date)} leaderboard`;
+    $("#board-status").textContent = "Loading…";
+    $("#board-list").innerHTML = "";
+    try {
+      const data = await Api.dailyTop(date, getPlayer().id);
+      const locked = !Stats.daily(date);
+      $("#board-status").textContent = !data.total ? "No runs yet today. Be the first!"
+        : `${data.total} player${data.total === 1 ? "" : "s"} today` + (locked ? " · replays unlock after you play" : "");
+      this.renderBoardRows($("#board-list"), data, date, { locked });
     } catch {
       $("#board-status").textContent = "Couldn't load the leaderboard. Check your connection.";
     }
@@ -714,6 +767,12 @@ function shareText(score: number, total: number, mode: ModeDef, withLink: boolea
   return `${head}: ${score}/${total}\n${bar}\n${tierFor(score, total)}${link}`;
 }
 
+function fmtTime(ms: number): string {
+  const t = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+}
+
+const ICON_LOCK = `<svg viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.4"/></svg>`;
 const ICON_MUSIC = `<svg viewBox="0 0 24 24" fill="none"><path d="M9 18V6l10-2v12" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="16.5" cy="16" r="2.6" fill="currentColor"/></svg>`;
 const ICON_SOUND_ON = `<svg viewBox="0 0 24 24" fill="none"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 const ICON_SOUND_OFF = `<svg viewBox="0 0 24 24" fill="none"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;

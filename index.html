@@ -106,6 +106,14 @@
       </dl>
     </section>
 
+    <section id="home-lb" class="more" hidden>
+      <div class="row-head"><h2 id="lb-title">Today's top scores</h2><button id="btn-lb-all" class="link">See all</button></div>
+      <div class="lb-card">
+        <p id="lb-status" class="muted small"></p>
+        <ol id="lb-list" class="board-list"></ol>
+      </div>
+    </section>
+
     <section class="more">
       <h2>More ways to play</h2>
       <div id="modes" class="mode-grid two"></div>
@@ -181,12 +189,19 @@
       <div id="res-versus" class="res-versus" hidden></div>
       <p id="res-rank" class="res-rank" hidden></p>
       <pre id="res-preview" class="share-preview"></pre>
+      <div id="res-next-up" class="next-up">
+        <p id="res-next-label" class="next-label">Keep playing</p>
+        <button id="btn-next-classic" class="cta small" hidden>Play Classic</button>
+        <button id="btn-again" class="cta small alt">Play again</button>
+        <p id="res-next-note" class="muted small" hidden></p>
+      </div>
       <div class="actions">
         <button id="btn-rematch" class="cta small" hidden>Rematch</button>
-        <button id="btn-share" class="cta small">Share result</button>
-        <button id="btn-again" class="pill">Play again</button>
-        <button id="btn-watch" class="pill">Watch replay</button>
-        <button id="btn-leaderboard" class="pill" hidden>Leaderboard</button>
+        <div class="action-row">
+          <button id="btn-share" class="pill accent">Share</button>
+          <button id="btn-watch" class="pill">Watch replay</button>
+          <button id="btn-leaderboard" class="pill" hidden>Leaderboard</button>
+        </div>
         <button id="btn-menu" class="link">Home</button>
       </div>
       <p id="res-next" class="muted small"></p>
@@ -317,7 +332,7 @@
         <dl class="faq">
           <dt>Is it free?</dt><dd>Yes, completely. Ads keep it free, and they never appear while you're playing a round.</dd>
           <dt>When does the daily board change?</dt><dd>At midnight, your local time. Everyone plays the same board that day.</dd>
-          <dt>Can I play the daily board again?</dt><dd>You get one try per day, but you can watch your replay from the results screen and practise in Classic.</dd>
+          <dt>Can I play the daily board again?</dt><dd>Your first run is the one that counts. After that you can replay the same board as practice as many times as you like; practice never changes your score, streak or leaderboard spot.</dd>
           <dt>Can every apple be cleared?</dt><dd>A perfect 170 is possible but rare. It takes planning, not just speed.</dd>
           <dt>Where is my progress saved?</dt><dd>In this browser, on this device. Clearing your browser data resets it. Accounts that sync across devices are on the way.</dd>
           <dt>Can I share a replay?</dt><dd>Yes. Open a replay and tap Copy link. Anyone with the link can watch the run.</dd>

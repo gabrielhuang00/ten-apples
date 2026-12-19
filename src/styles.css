@@ -289,10 +289,31 @@ h1, h2, .tier, .big, .hud-num, .stamp, .cta { font-family: var(--display); font-
 .res-rank { margin: 0; font-weight: 800; color: var(--cta); }
 
 .board-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.board-list li { display: grid; grid-template-columns: 36px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px;
+.board-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px;
   background: color-mix(in srgb, var(--card-text) 5%, transparent); }
 .board-list li.you { outline: 2px solid var(--gold); }
 .board-list .rk { font: 400 18px var(--display); color: var(--card-muted); text-align: center; }
 .board-list .nm { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board-list .sc { font: 400 20px var(--display); color: var(--cta); }
 .board-list .pill { min-height: 36px; padding: 0 12px; font-size: 13px; background: color-mix(in srgb, var(--card-text) 9%, transparent); color: var(--card-text); }
+
+/* Home leaderboard: a cream card like the result card */
+.lb-card { background: var(--card); color: var(--card-text); border-radius: 16px; padding: 10px; box-shadow: 0 4px 0 var(--frame-dark), 0 10px 18px rgba(0,0,0,.2); }
+.lb-card #lb-status { margin: 2px 4px 8px; color: var(--card-muted); }
+.lb-card #lb-status:empty { display: none; }
+.board-list .tm { font-size: 13px; font-weight: 700; color: var(--card-muted); font-variant-numeric: tabular-nums; }
+.board-list .pill.locked { opacity: .55; display: grid; place-items: center; width: 36px; padding: 0; }
+.board-list .pill.locked svg { width: 16px; height: 16px; }
+.board-list .more-row { justify-content: center; display: flex; background: none; padding: 2px; }
+
+/* Results: what to do next comes first */
+.next-up { display: grid; gap: 8px; margin-top: 6px; }
+.next-up .cta { width: 100%; }
+.next-label { margin: 0; font-weight: 800; font-size: 14px; color: var(--card-muted); text-transform: uppercase; letter-spacing: .06em; }
+.next-up #res-next-note { margin: 0; }
+.cta.alt { background: transparent; color: var(--card-text); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--card-text) 22%, transparent); }
+.cta.alt:active { transform: translateY(2px); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--card-text) 30%, transparent); }
+.action-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; }
+.actions .action-row .pill { width: auto; flex: 1 1 0; min-width: 0; padding: 0 12px; font-size: 15px; white-space: nowrap; }
+.actions .action-row .pill[hidden] { display: none; }
+.actions .pill.accent { background: var(--cta); color: var(--cta-text); }
