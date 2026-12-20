@@ -21,12 +21,14 @@
     "bindings": [
       { "name": "ROOM", "class_name": "Room" },
       { "name": "MATCH", "class_name": "Matchmaker" },
-      { "name": "DAILY", "class_name": "DailyBoard" }
+      { "name": "DAILY", "class_name": "DailyBoard" },
+      { "name": "STATS", "class_name": "Stats" }
     ]
   },
   // SQLite-backed Durable Objects (available on the free plan).
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["Room", "Matchmaker", "DailyBoard"] }
+    { "tag": "v1", "new_sqlite_classes": ["Room", "Matchmaker", "DailyBoard"] },
+    { "tag": "v2", "new_sqlite_classes": ["Stats"] }
   ],
   "observability": { "enabled": true }
 }

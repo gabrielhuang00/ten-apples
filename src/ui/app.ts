@@ -14,7 +14,7 @@ import { Stats } from "./stats";
 import { Music } from "./music";
 import { shareOrCopy } from "./share";
 import { Online } from "./online";
-import { Api, serverAvailable } from "../net/api";
+import { Api, ping, serverAvailable } from "../net/api";
 import { getPlayer } from "../net/identity";
 import { encodeReplay } from "../replay/format";
 import type { GameConfig } from "../core/types";
@@ -348,6 +348,7 @@ export class App {
     try { await ensureBoard(cfg); }
     catch { this.toast("Couldn't load that board. Check your connection and try again."); return; }
     startsIn = Math.max(0, startAt - performance.now());
+    ping("start", mode.id === "daily" && practice ? "daily-practice" : (this.versus ? "versus" : mode.id), getPlayer().id);
     this.mode = mode;
     this.practice = practice;
     if (!config) this.versus = null;

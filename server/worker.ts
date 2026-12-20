@@ -15,6 +15,8 @@ import { validateDaily } from "./dailyCore";
  *   /api/daily/:date/submit  POST {player, replay}  submit a daily run (DailyBoard Durable Object)
  *   /api/daily/:date/top     GET ?player=id         leaderboard
  *   /api/daily/:date/replay/:replayId  GET          a leaderboard run's replay code
+ *   /api/ping                POST {pid, kind, ...}  anonymous visit / game-start counter (Stats Durable Object)
+ *   /api/stats               GET ?days=14           daily totals from that counter (aggregates only)
  * Everything else is the static game (ASSETS).
  */
 export interface Env {
@@ -22,6 +24,7 @@ export interface Env {
   ROOM: DurableObjectNamespace<Room>;
   MATCH: DurableObjectNamespace<Matchmaker>;
   DAILY: DurableObjectNamespace<DailyBoard>;
+  STATS: DurableObjectNamespace<Stats>;
 }
 
 installFullLibrary(); // the server verifies runs, so it keeps every board in memory
@@ -48,6 +51,7 @@ export default {
         return env.ROOM.get(env.ROOM.idFromName(code)).fetch(req);
       }
       if (parts[1] === "quick" && parts[2] === "ws") return env.MATCH.get(env.MATCH.idFromName("global")).fetch(req);
+      if (parts[1] === "ping" || parts[1] === "stats") return env.STATS.get(env.STATS.idFromName("global")).fetch(req);
       if (parts[1] === "daily" && parts[2]) {
         const date = parts[2];
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ error: "bad date" }, 400);
@@ -253,5 +257,74 @@ export class DailyBoard extends DurableObject<Env> {
       `SELECT COUNT(*) AS n FROM runs WHERE score > ? OR (score = ? AND time_ms < ?) OR (score = ? AND time_ms = ? AND created < ?)`,
       me.score, me.score, me.time_ms, me.score, me.time_ms, me.created).one().n);
     return { rank: better + 1, total };
+  }
+}
+
+// ---------------------------------------------------------------- Stats
+/**
+ * Anonymous usage counter: which random device ids visited and started games each day
+ * (New York time). Ids are the same random per-browser ids the game already uses; no IPs,
+ * no cookies. Devices flagged as the owner's (visit /#owner once) are counted separately
+ * so "is anyone besides me playing?" has a clean answer. /api/stats returns totals only.
+ */
+const PING_KINDS = new Set(["visit", "start"]);
+const PING_MODES = new Set(["", "classic", "daily", "daily-practice", "zen", "versus"]);
+const nyDay = (t = Date.now()) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
+
+export class Stats extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS hits (
+      day TEXT NOT NULL, pid TEXT NOT NULL, kind TEXT NOT NULL, mode TEXT NOT NULL,
+      owner INTEGER NOT NULL, ref TEXT NOT NULL, n INTEGER NOT NULL, first INTEGER NOT NULL,
+      PRIMARY KEY (day, pid, kind, mode))`);
+  }
+
+  async fetch(req: Request): Promise<Response> {
+    const url = new URL(req.url);
+    const sql = this.ctx.storage.sql;
+    if (url.pathname.endsWith("/ping") && req.method === "POST") {
+      const b = (await req.json().catch(() => ({}))) as { pid?: string; kind?: string; mode?: string; owner?: boolean; ref?: string };
+      const pid = String(b.pid ?? ""), kind = String(b.kind ?? ""), mode = String(b.mode ?? "");
+      if (!/^[a-z0-9]{8,64}$/i.test(pid) || !PING_KINDS.has(kind) || !PING_MODES.has(mode)) return json({ error: "bad ping" }, 400);
+      const ref = String(b.ref ?? "").toLowerCase().replace(/[^a-z0-9.-]/g, "").slice(0, 60);
+      sql.exec(
+        `INSERT INTO hits (day, pid, kind, mode, owner, ref, n, first) VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+         ON CONFLICT (day, pid, kind, mode) DO UPDATE SET n = n + 1, owner = MAX(owner, excluded.owner)`,
+        nyDay(), pid, kind, mode, b.owner ? 1 : 0, ref, Date.now(),
+      );
+      return json({ ok: true });
+    }
+    if (url.pathname.endsWith("/stats")) {
+      const days = Math.min(60, Math.max(1, Number(url.searchParams.get("days")) || 14));
+      const since = nyDay(Date.now() - (days - 1) * 86400_000);
+      // A device counts as the owner's on every day once it has been flagged on any day.
+      const owners = `(SELECT DISTINCT pid FROM hits WHERE owner = 1)`;
+      const rows = sql.exec(
+        `SELECT day,
+           COUNT(DISTINCT CASE WHEN kind = 'visit' AND pid NOT IN ${owners} THEN pid END) AS visitors,
+           COUNT(DISTINCT CASE WHEN kind = 'start' AND pid NOT IN ${owners} THEN pid END) AS players,
+           SUM(CASE WHEN kind = 'start' AND pid NOT IN ${owners} THEN n ELSE 0 END) AS games,
+           COUNT(DISTINCT CASE WHEN pid IN ${owners} THEN pid END) AS ownerDevices
+         FROM hits WHERE day >= ? GROUP BY day ORDER BY day DESC`, since).toArray();
+      const modes = sql.exec(
+        `SELECT day, mode, SUM(n) AS games FROM hits WHERE kind = 'start' AND day >= ? AND pid NOT IN ${owners} GROUP BY day, mode`, since).toArray();
+      const refs = sql.exec(
+        `SELECT day, ref, COUNT(DISTINCT pid) AS visitors FROM hits WHERE kind = 'visit' AND ref != '' AND day >= ? AND pid NOT IN ${owners} GROUP BY day, ref`, since).toArray();
+      const returning = sql.exec(
+        `SELECT h.day AS day, COUNT(DISTINCT h.pid) AS n FROM hits h
+         WHERE h.day >= ? AND h.pid NOT IN ${owners}
+           AND EXISTS (SELECT 1 FROM hits e WHERE e.pid = h.pid AND e.day < h.day)
+         GROUP BY h.day`, since).toArray();
+      const out = rows.map((r) => ({
+        day: r.day, visitors: r.visitors, players: r.players, games: r.games ?? 0, ownerDevices: r.ownerDevices,
+        returning: Number(returning.find((x) => x.day === r.day)?.n ?? 0),
+        modes: Object.fromEntries(modes.filter((m) => m.day === r.day).map((m) => [m.mode || "other", m.games])),
+        referrers: Object.fromEntries(refs.filter((x) => x.day === r.day).map((x) => [x.ref, x.visitors])),
+      }));
+      return json({ timezone: "America/New_York", days: out });
+    }
+    return json({ error: "not found" }, 404);
   }
 }

@@ -32,3 +32,18 @@ export const Api = {
 export function wsUrl(path: string): string {
   return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${path}`;
 }
+
+/** Anonymous counter: this browser's random id, what happened, and (on a visit) the referring site.
+ * Devices opened once with /#owner are flagged as the owner's and counted separately. */
+export function ping(kind: "visit" | "start", mode = "", pid?: string): void {
+  void serverAvailable().then((ok) => {
+    if (!ok || !pid) return;
+    let owner = false;
+    try { owner = localStorage.getItem("ag.owner") === "1"; } catch { /* storage off */ }
+    let ref = "";
+    if (kind === "visit") {
+      try { const h = document.referrer ? new URL(document.referrer).hostname : ""; if (h && h !== location.hostname) ref = h; } catch { /* bad referrer */ }
+    }
+    fetch("/api/ping", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ pid, kind, mode, owner, ref }) }).catch(() => {});
+  });
+}
