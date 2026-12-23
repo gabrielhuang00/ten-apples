@@ -147,7 +147,7 @@ export class App {
     $("#boardbox").addEventListener("click", (e) => { if (e.target === $("#boardbox")) $("#boardbox").hidden = true; });
     $("#btn-shop").onclick = () => this.openShop();
     $("#btn-shop-close").onclick = () => ($("#shop").hidden = true);
-    document.querySelectorAll<HTMLElement>("[data-info]").forEach((b) => (b.onclick = () => this.openInfo(b.dataset.info!)));
+    document.querySelectorAll<HTMLElement>("[data-info]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); this.openInfo(b.dataset.info!); }));
     document.querySelectorAll<HTMLElement>("#info [data-tab]").forEach((b) => (b.onclick = () => this.openInfo(b.dataset.tab!)));
     const closeInfo = () => { $("#info").hidden = true; try { localStorage.setItem("ag.seenHow", "1"); } catch { /* ignore */ } };
     $("#btn-info-close").onclick = closeInfo;

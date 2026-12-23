@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Fruitbox by the numbers · What 3,000 apple boards tell us</title>
+  <meta name="description" content="Original statistics from 3,000 Fruitbox boards: how often each number appears, how many moves a board starts with, how big the boxes are, and how close a computer gets to a perfect 170." />
+  <link rel="canonical" href="https://fruitbox.dev/numbers" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Fruitbox" />
+  <meta property="og:title" content="Fruitbox by the numbers · What 3,000 apple boards tell us" />
+  <meta property="og:description" content="Original statistics from 3,000 Fruitbox boards: how often each number appears, how many moves a board starts with, how big the boxes are, and how close a computer gets to a perfect 170." />
+  <meta property="og:url" content="https://fruitbox.dev/numbers" />
+  <meta property="og:image" content="https://fruitbox.dev/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="/legal.css" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4940308753521485" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+  <nav class="top"><a class="home" href="/">← Fruitbox</a><span class="links"><a href="/how-to-play">How to play</a> · <a href="/strategy">Strategy</a> · <a href="/numbers">By the numbers</a> · <a href="/faq">FAQ</a> · <a href="/about">About</a></span></nav>
+  <article>
+    <h1>Fruitbox by the numbers</h1>
+    <p class="date">What we learned by analysing all 3,000 boards in the Fruitbox library.</p>
+
+    <p>Every Fruitbox board, from the daily board to Classic and 1v1, comes from a library of 3,000 boards. We ran every one of them through a small analysis program to answer the questions players ask most: which numbers are common, how many moves a board really offers, and whether a perfect clear is realistic. Here is what came out.</p>
+
+    <h2>Small numbers are the most common</h2>
+    <p>Apples are not spread evenly across 1 to 9. The lower the number, the more often it appears:</p>
+    <table>
+      <thead><tr><th>Number</th><th>Share of all apples</th><th>Its only pair partner</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>14.7%</td><td>9</td></tr>
+        <tr><td>2</td><td>13.4%</td><td>8</td></tr>
+        <tr><td>3</td><td>12.6%</td><td>7</td></tr>
+        <tr><td>4</td><td>11.6%</td><td>6</td></tr>
+        <tr><td>5</td><td>10.8%</td><td>5</td></tr>
+        <tr><td>6</td><td>10.1%</td><td>4</td></tr>
+        <tr><td>7</td><td>9.5%</td><td>3</td></tr>
+        <tr><td>8</td><td>8.8%</td><td>2</td></tr>
+        <tr><td>9</td><td>8.4%</td><td>1</td></tr>
+      </tbody>
+    </table>
+    <p>That tilt matters. There are more small numbers than big ones, so every big number has more potential partners than it needs, and the extra small numbers are what make three- and four-apple boxes possible. It also means a board where the 1s get used up carelessly is a board full of stuck 9s.</p>
+
+    <h2>Every board adds up to a multiple of 10</h2>
+    <p>Add up all 170 apples on any board in the library and the total is always a multiple of 10: 3,000 out of 3,000 boards. That is what makes a perfect clear possible in principle, because every box you clear removes exactly 10. It doesn't promise a perfect clear is possible in practice, as you'll see below.</p>
+
+    <h2>A fresh board offers about 82 moves</h2>
+    <p>Before you touch anything, a typical board has <b>82</b> different boxes that add up to exactly 10. The sparsest board in the library starts with 54 and the richest with 109. Most of those overlap, so taking one box usually destroys several others, which is why the order you clear in matters so much.</p>
+    <p>Here is how big those starting boxes are, counted across all 3,000 boards:</p>
+    <table>
+      <thead><tr><th>Apples in the box</th><th>Share of starting moves</th></tr></thead>
+      <tbody>
+        <tr><td>2 (a pair)</td><td>65.2%</td></tr>
+        <tr><td>3</td><td>22.8%</td></tr>
+        <tr><td>4</td><td>10.2%</td></tr>
+        <tr><td>5</td><td>1.3%</td></tr>
+        <tr><td>6 or more</td><td>0.4%</td></tr>
+      </tbody>
+    </table>
+    <p>Pairs dominate, but roughly a third of all opening moves use three or more apples. Players who only look for pairs are ignoring a third of the board.</p>
+    <p>Pairs also split almost exactly evenly by direction: 51% sit side by side and 49% sit one above the other. If you only scan rows, you are missing half the pairs.</p>
+
+    <h2>How close can a computer get to 170?</h2>
+    <p>We also had a simple computer player work through 600 of the boards with no time limit at all.</p>
+    <ul>
+      <li><b>The simplest strategy</b>, always taking the first valid box it finds, averaged <b>145</b> points, ranging from 121 to 165.</li>
+      <li><b>A smarter search</b>, trying 30 different random orders that favour small boxes and keeping the best, averaged <b>154.5</b>. It reached 150 or more on 82% of boards.</li>
+      <li><b>A perfect 170</b> turned up on just <b>1 board in 600</b>.</li>
+    </ul>
+    <p>Two lessons for human players. First, a score in the 140s within two minutes is genuinely excellent: it matches a computer that never runs out of time. Second, a perfect crate is rare even with unlimited attempts, so if you ever clear one, screenshot it.</p>
+
+    <h2>How we measured</h2>
+    <p>Number frequencies and totals cover all 3,000 boards. "Starting moves" counts every rectangle on a fresh board whose apples add up to exactly 10. The computer-player results come from the first 600 boards in the library, and the "smarter search" is a lower bound on what's possible, not the true maximum: a cleverer program could do better.</p>
+
+    <p class="cta"><a class="play" href="/">Play today's board</a></p>
+  </article>
+  <footer><a href="/">Play Fruitbox</a> · <a href="/how-to-play">How to play</a> · <a href="/strategy">Strategy</a> · <a href="/numbers">By the numbers</a> · <a href="/faq">FAQ</a> · <a href="/whats-new">What's new</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
+</main>
+</body>
+</html>
