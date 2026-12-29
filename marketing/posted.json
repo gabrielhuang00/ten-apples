@@ -17,7 +17,19 @@
    "instagram": "18133326466972429",
    "youtube": "_6wTw27vOJc",
    "hook_t": "the computer only takes\\Nboxes that add up to 10",
-   "apples": null
+   "apples": null,
+   "ig": {
+    "views": 37.0,
+    "reach": 32.0,
+    "likes": 0.0,
+    "comments": 0.0,
+    "shares": 0.0,
+    "saves": 0.0,
+    "avg_watch_ms": 4504.0,
+    "age_h": 14.8,
+    "final": false,
+    "fetched": "2026-12-29T23:47+00:00"
+   }
   }
  ],
  "pending": null
