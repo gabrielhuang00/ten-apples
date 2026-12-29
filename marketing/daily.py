@@ -62,7 +62,9 @@ def build():
     st = load()
     if st.get("pending"): raise SystemExit("a post is still pending; run cleanup first")
     day = datetime.date.today()
-    fmt = "puzzle" if day.toordinal() % 2 == 0 else "solve"
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H%M")
+    last = st["posts"][-1]["format"] if st["posts"] else "solve"
+    fmt = "puzzle" if last == "solve" else "solve"   # alternate every post (runs twice a day)
     used = {p["seed"] for p in st["posts"]}
     recent_h = [p["hook"] for p in st["posts"][-6:]]; recent_c = [p["caption_idx"] for p in st["posts"][-4:] if p["format"] == fmt]
     n = random.choice([4, 5, 5, 6]) if fmt == "puzzle" else None
@@ -70,18 +72,18 @@ def build():
     hook = random.choice([h for h in HOOKS[fmt] if h not in recent_h] or HOOKS[fmt]).replace("{n}", str(n))
     ci = random.choice([i for i in range(len(CAPTIONS[fmt])) if i not in recent_c] or list(range(len(CAPTIONS[fmt]))))
     sh("npm", "run", "build:single", capture_output=True)
-    out = f"/tmp/fruitbox_{day.isoformat()}.mp4"
+    out = f"/tmp/fruitbox_{stamp}.mp4"
     args = ["python3", f"{HERE}/make_video.py", fmt, str(seed), out, "--hook", hook, "--work", "/tmp/fbwork"]
     if n: args += ["--apples", str(n)]
     info = json.loads(subprocess.run(args, cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip().splitlines()[-1])
     title, desc = CAPTIONS[fmt][ci]
     vals = {"n": n, "score": info.get("score"), "left": 170 - (info.get("score") or 0)}
     title, desc = title.format(**vals), desc.format(**vals)
-    key = secrets.token_hex(8); rel = f"public/media/{key}/{day.isoformat()}.mp4"
+    key = secrets.token_hex(8); rel = f"public/media/{key}/{stamp}.mp4"
     os.makedirs(os.path.dirname(f"{ROOT}/{rel}"), exist_ok=True); sh("cp", out, rel)
     sh("git", "add", rel); sh("git", "-c", "user.name=Ten Apples", "-c", "user.email=dev@localhost", "commit", "-qm", f"Host daily short {day}")
     sh("git", "push", "-q")
-    url = f"https://fruitbox.dev/media/{key}/{day.isoformat()}.mp4"
+    url = f"https://fruitbox.dev/media/{key}/{stamp}.mp4"
     for _ in range(40):  # wait for the Cloudflare deploy
         try:
             with urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers={"User-Agent": "Mozilla/5.0 (fruitbox-daily)"}), timeout=10) as r:
@@ -89,7 +91,7 @@ def build():
         except Exception: pass
         time.sleep(10)
     else: raise SystemExit("video URL never went live")
-    post = {"date": day.isoformat(), "format": fmt, "seed": seed, "hook": hook, "caption_idx": ci,
+    post = {"date": day.isoformat(), "stamp": stamp, "format": fmt, "seed": seed, "hook": hook, "caption_idx": ci,
             "youtube_title": title, "description": desc, "caption": (f"{title} {desc}" if title[-1] in "?!" else f"{title}. {desc}"), "url": url, "media_dir": f"public/media/{key}", **info}
     st["pending"] = post; save(st)
     sh("git", "add", STATE); sh("git", "-c", "user.name=Ten Apples", "-c", "user.email=dev@localhost", "commit", "-qm", "Record pending daily short"); sh("git", "push", "-q")
