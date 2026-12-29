@@ -58,18 +58,78 @@ def pick_seed(used, fmt, n):
         return seed
     raise SystemExit("no board found")
 
+
+# ---------------------------------------------------------------- learning what works
+# Each post gets a score once it is 24h+ old: log(1 + Instagram views), plus how much of the video
+# people watched on average (0..1). choose() keeps exploring 30% of the time and otherwise
+# picks the option with the best average score; options with fewer than 3 scored posts go first.
+import math
+EXPLORE = 0.3
+def post_score(p):
+    m = p.get("ig")
+    if not m or not m.get("final"): return None
+    watch = min(1.0, (m.get("avg_watch_ms") or 0) / 1000 / max(1.0, p.get("duration") or 30))
+    return math.log1p(m.get("views") or 0) + watch
+
+def arm_stats(st, key, where=None):
+    out = {}
+    for p in st["posts"]:
+        if where and any(str(p.get(k)) != str(v) for k, v in where.items()): continue
+        sc = post_score(p)
+        if sc is None or p.get(key) is None: continue
+        out.setdefault(str(p[key]), []).append(sc)
+    return out
+
+def choose(st, key, options, where=None):
+    stats = arm_stats(st, key, where)
+    thin = [o for o in options if len(stats.get(str(o), [])) < 3]
+    if thin: return random.choice(thin)
+    if random.random() < EXPLORE: return random.choice(options)
+    return max(options, key=lambda o: sum(stats[str(o)]) / len(stats[str(o)]))
+
+def record_stats(rows):
+    """rows: Instagram rows from Windsor (media_id, media_views, media_reach, media_like_count,
+    media_comments_count, media_shares, media_saved, media_reel_avg_watch_time)."""
+    st = load(); now = datetime.datetime.now(datetime.timezone.utc); n = 0
+    by_id = {str(r.get("media_id")): r for r in rows}
+    for p in st["posts"]:
+        r = by_id.get(str(p.get("instagram")))
+        if not r: continue
+        posted = datetime.datetime.fromisoformat(r["timestamp"].replace("+0000", "+00:00")) if r.get("timestamp") else None
+        age_h = (now - posted).total_seconds() / 3600 if posted else 0
+        p["ig"] = {"views": r.get("media_views"), "reach": r.get("media_reach"), "likes": r.get("media_like_count"),
+                   "comments": r.get("media_comments_count"), "shares": r.get("media_shares"), "saves": r.get("media_saved"),
+                   "avg_watch_ms": r.get("media_reel_avg_watch_time"), "age_h": round(age_h, 1),
+                   "final": age_h >= 24, "fetched": now.isoformat(timespec="minutes")}
+        n += 1
+    save(st)
+    sh("git", "add", STATE)
+    if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode:
+        sh("git", "-c", "user.name=Ten Apples", "-c", "user.email=dev@localhost", "commit", "-qm", "Record short performance"); sh("git", "push", "-q")
+    print(json.dumps({"updated": n}))
+
+def report():
+    st = load(); lines = []
+    for key, where, label in [("format", None, "Format"), ("apples", {"format": "puzzle"}, "Puzzle size"), ("hook_t", None, "Hook")]:
+        stats = arm_stats(st, key, where)
+        rows = sorted(((sum(v) / len(v), k, len(v)) for k, v in stats.items()), reverse=True)
+        for avg, k, cnt in rows:
+            views = [p["ig"]["views"] or 0 for p in st["posts"] if post_score(p) is not None and str(p.get(key)) == k and (not where or all(str(p.get(a)) == str(b) for a, b in where.items()))]
+            lines.append(f"{label}: {k.replace(chr(92) + 'N', ' ')[:60]} | posts {cnt} | median views {sorted(views)[len(views)//2] if views else 0} | score {avg:.2f}")
+    print("\n".join(lines) or "no scored posts yet")
+
 def build():
     st = load()
     if st.get("pending"): raise SystemExit("a post is still pending; run cleanup first")
     day = datetime.date.today()
     stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H%M")
-    last = st["posts"][-1]["format"] if st["posts"] else "solve"
-    fmt = "puzzle" if last == "solve" else "solve"   # alternate every post (runs twice a day)
+    fmt = choose(st, "format", list(HOOKS))
     used = {p["seed"] for p in st["posts"]}
     recent_h = [p["hook"] for p in st["posts"][-6:]]; recent_c = [p["caption_idx"] for p in st["posts"][-4:] if p["format"] == fmt]
-    n = random.choice([4, 5, 5, 6]) if fmt == "puzzle" else None
+    n = int(choose(st, "apples", ["4", "5", "6"], where={"format": "puzzle"})) if fmt == "puzzle" else None
     seed = pick_seed(used, fmt, n)
-    hook = random.choice([h for h in HOOKS[fmt] if h not in recent_h] or HOOKS[fmt]).replace("{n}", str(n))
+    hook_t = choose(st, "hook_t", [h for h in HOOKS[fmt] if h not in recent_h] or HOOKS[fmt], where={"format": fmt})
+    hook = hook_t.replace("{n}", str(n))
     ci = random.choice([i for i in range(len(CAPTIONS[fmt])) if i not in recent_c] or list(range(len(CAPTIONS[fmt]))))
     sh("npm", "run", "build:single", capture_output=True)
     out = f"/tmp/fruitbox_{stamp}.mp4"
@@ -91,7 +151,7 @@ def build():
         except Exception: pass
         time.sleep(10)
     else: raise SystemExit("video URL never went live")
-    post = {"date": day.isoformat(), "stamp": stamp, "format": fmt, "seed": seed, "hook": hook, "caption_idx": ci,
+    post = {"date": day.isoformat(), "stamp": stamp, "format": fmt, "seed": seed, "hook": hook, "hook_t": hook_t, "apples": n, "caption_idx": ci,
             "youtube_title": title, "description": desc, "caption": (f"{title} {desc}" if title[-1] in "?!" else f"{title}. {desc}"), "url": url, "media_dir": f"public/media/{key}", **info}
     st["pending"] = post; save(st)
     sh("git", "add", STATE); sh("git", "-c", "user.name=Ten Apples", "-c", "user.email=dev@localhost", "commit", "-qm", "Record pending daily short"); sh("git", "push", "-q")
@@ -108,3 +168,5 @@ def cleanup(extra):
 if __name__ == "__main__":
     if sys.argv[1] == "build": build()
     elif sys.argv[1] == "cleanup": cleanup(json.loads(sys.argv[2]) if len(sys.argv) > 2 else {})
+    elif sys.argv[1] == "stats": record_stats(json.load(open(sys.argv[2])) if len(sys.argv) > 2 else json.load(sys.stdin))
+    elif sys.argv[1] == "report": report()
