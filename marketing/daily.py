@@ -90,7 +90,7 @@ def build():
         time.sleep(10)
     else: raise SystemExit("video URL never went live")
     post = {"date": day.isoformat(), "format": fmt, "seed": seed, "hook": hook, "caption_idx": ci,
-            "youtube_title": title, "description": desc, "caption": f"{title}. {desc}", "url": url, "media_dir": f"public/media/{key}", **info}
+            "youtube_title": title, "description": desc, "caption": (f"{title} {desc}" if title[-1] in "?!" else f"{title}. {desc}"), "url": url, "media_dir": f"public/media/{key}", **info}
     st["pending"] = post; save(st)
     sh("git", "add", STATE); sh("git", "-c", "user.name=Ten Apples", "-c", "user.email=dev@localhost", "commit", "-qm", "Record pending daily short"); sh("git", "push", "-q")
     print(json.dumps(post))
