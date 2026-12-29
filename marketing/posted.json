@@ -1,18 +1,22 @@
 {
- "posts": [],
- "pending": {
-  "date": "2026-12-29",
-  "format": "solve",
-  "seed": 407,
-  "hook": "the computer only takes\\Nboxes that add up to 10",
-  "caption_idx": 1,
-  "youtube_title": "can a bot clear the whole box?",
-  "description": "164/170. so close",
-  "caption": "can a bot clear the whole box?. 164/170. so close",
-  "url": "https://fruitbox.dev/media/c3702bda01097554/2026-12-29.mp4",
-  "media_dir": "public/media/c3702bda01097554",
-  "score": 164,
-  "clears": 71,
-  "duration": 34.4
- }
+ "posts": [
+  {
+   "date": "2026-12-29",
+   "format": "solve",
+   "seed": 407,
+   "hook": "the computer only takes\\Nboxes that add up to 10",
+   "caption_idx": 1,
+   "youtube_title": "can a bot clear the whole box?",
+   "description": "164/170. so close",
+   "caption": "can a bot clear the whole box?. 164/170. so close",
+   "url": "https://fruitbox.dev/media/c3702bda01097554/2026-12-29.mp4",
+   "media_dir": "public/media/c3702bda01097554",
+   "score": 164,
+   "clears": 71,
+   "duration": 34.4,
+   "instagram": "18133326466972429",
+   "youtube": "_6wTw27vOJc"
+  }
+ ],
+ "pending": null
 }
