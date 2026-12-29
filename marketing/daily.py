@@ -84,7 +84,7 @@ def build():
     url = f"https://fruitbox.dev/media/{key}/{day.isoformat()}.mp4"
     for _ in range(40):  # wait for the Cloudflare deploy
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=10) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers={"User-Agent": "Mozilla/5.0 (fruitbox-daily)"}), timeout=10) as r:
                 if r.status == 200 and "video" in r.headers.get("content-type", ""): break
         except Exception: pass
         time.sleep(10)
