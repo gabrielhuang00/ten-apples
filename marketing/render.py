@@ -2,7 +2,7 @@ import asyncio, sys, base64, json, os
 from playwright.async_api import async_playwright
 CODE = sys.argv[1]; OUT = sys.argv[2]; NFRAMES = int(sys.argv[3]); FPS = 30
 TIMER = os.environ.get("TIMER") == "1"
-PAGE = os.environ.get("PAGE", "file:///home/claude/ten-apples/dist-single/index.html")
+PAGE = os.environ.get("PAGE", "file://" + os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dist-single/index.html"))
 W, H = 540, 660
 CSS = """
 #rp-exit, .replay-tag, .rp-controls, #toast, .ad-slot, #leaves, #rp-title { display:none !important; }
