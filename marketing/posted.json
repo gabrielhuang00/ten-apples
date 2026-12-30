@@ -19,16 +19,16 @@
    "hook_t": "the computer only takes\\Nboxes that add up to 10",
    "apples": null,
    "ig": {
-    "views": 37.0,
-    "reach": 32.0,
-    "likes": 0.0,
-    "comments": 0.0,
-    "shares": 0.0,
-    "saves": 0.0,
-    "avg_watch_ms": 4504.0,
-    "age_h": 14.8,
+    "views": 38,
+    "reach": 33,
+    "likes": 0,
+    "comments": 0,
+    "shares": 0,
+    "saves": 0,
+    "avg_watch_ms": 4628,
+    "age_h": 15.9,
     "final": false,
-    "fetched": "2026-12-29T23:47+00:00"
+    "fetched": "2026-12-30T00:50+00:00"
    }
   }
  ],
