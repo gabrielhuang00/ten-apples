@@ -12,6 +12,22 @@ export function mulberry32(seed: number): Rng {
   };
 }
 
+/** Small fast counter RNG with 128 bits of state, for jobs that draw a lot of numbers per seed. */
+export function sfc32(seed: number): Rng {
+  let a = 0x0f2b170a, b = seed >>> 0, c = 0x9e3779b9, d = 1;
+  const next = () => {
+    const t = (a + b + d) >>> 0;
+    d = (d + 1) >>> 0;
+    a = b ^ (b >>> 9);
+    b = (c + (c << 3)) >>> 0;
+    c = ((c << 21) | (c >>> 11)) >>> 0;
+    c = (c + t) >>> 0;
+    return t / 4294967296;
+  };
+  for (let i = 0; i < 20; i++) next(); // spread the seed through the state
+  return next;
+}
+
 /** Hash any string (e.g. "daily:2026-12-14") to a 32-bit seed. */
 export function seedFromString(s: string): number {
   let h = 2166136261 >>> 0;

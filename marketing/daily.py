@@ -50,7 +50,7 @@ def save(s): json.dump(s, open(STATE, "w"), indent=1)
 def pick_seed(used, fmt, n):
     rnd = random.Random()
     for _ in range(400):
-        seed = rnd.randrange(365, 3000)
+        seed = rnd.randrange(100_000, 110_000)  # practice seeds only (PRACTICE_START in src/core/modes.ts)
         if seed in used: continue
         if fmt == "puzzle":
             r = subprocess.run(["npx", "tsx", f"{HERE}/bot.mts", "puzzle", str(seed), str(n)], cwd=ROOT, capture_output=True, text=True, check=True)

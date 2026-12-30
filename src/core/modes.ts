@@ -1,5 +1,4 @@
 import { randomSeed } from "./rng";
-import { BOARD_COUNT } from "./boardMeta";
 import type { GameConfig } from "./types";
 
 /**
@@ -16,11 +15,8 @@ export interface ModeDef {
 
 const CLASSIC = { rows: 10, cols: 17, target: 10 } as const;
 
-/**
- * Where boards come from, for every mode. "library" = curated MVP boards.
- * Switch to "solvable" (or a future generator) here; nothing else changes.
- */
-export const BOARD_SOURCE: GameConfig["generator"] = "library";
+/** Where boards come from, for every mode (see board.ts). */
+export const BOARD_SOURCE: GameConfig["generator"] = "orchard";
 
 export const MODES: Record<string, ModeDef> = {
   classic: {
@@ -37,7 +33,7 @@ export const MODES: Record<string, ModeDef> = {
     ranked: true,
     build: (o) => {
       const date = o?.date ?? todayKey();
-      return { ...CLASSIC, timeLimitMs: 120_000, seed: (dailyNumber(date) - 1) % DAILY_POOL, generator: BOARD_SOURCE };
+      return { ...CLASSIC, timeLimitMs: 120_000, seed: dailyNumber(date) - 1, generator: BOARD_SOURCE };
     },
   },
   zen: {
@@ -49,25 +45,24 @@ export const MODES: Record<string, ModeDef> = {
   },
 };
 
-/** Local-date key, e.g. "2026-12-14". Swap for a server-provided date later. */
 /**
- * The library is split in two so practice can never spoil a daily board:
- *   [0, DAILY_POOL)            daily boards, one per day in order
- *   [DAILY_POOL, BOARD_COUNT)  practice boards (Classic, Blitz, Zen, 1v1)
- * After DAILY_POOL days the daily sequence wraps (or moves to a generator).
+ * Seeds are split in two so practice can never spoil a daily board:
+ *   [0, PRACTICE_START)                            daily boards, one per day in order
+ *   [PRACTICE_START, PRACTICE_START + PRACTICE_COUNT)  practice (Classic, Zen, 1v1)
  */
-export const DAILY_POOL = 365;
-export const PRACTICE_COUNT = Math.max(1, BOARD_COUNT - DAILY_POOL);
+export const PRACTICE_START = 100_000;
+export const PRACTICE_COUNT = 10_000;
 
 /**
  * How practice boards are chosen. Default: random. The browser swaps in a
  * per-device shuffled deck (ui/deck.ts) so a player doesn't see a repeat
  * until they've played every practice board.
  */
-let pickPractice: () => number = () => DAILY_POOL + (randomSeed() % PRACTICE_COUNT);
+let pickPractice: () => number = () => PRACTICE_START + (randomSeed() % PRACTICE_COUNT);
 export function setPracticePicker(fn: () => number) { pickPractice = fn; }
 function practiceSeed(): number { return pickPractice(); }
 
+/** Local-date key, e.g. "2026-12-14". */
 export function todayKey(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;

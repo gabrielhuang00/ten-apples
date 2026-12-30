@@ -26,7 +26,8 @@ export function verifyReplay(r: Replay): boolean {
 // Moves are flattened to [dt, dragMs, r0, c0, r1, c1, ...] with times
 // delta-encoded, then the whole thing is JSON + base64url.
 
-const GENS: GeneratorId[] = ["library", "solvable", "random"];
+// Append only: replays store the position in this list.
+const GENS: GeneratorId[] = ["library", "solvable", "random", "orchard"];
 
 export function encodeReplay(r: Replay): string {
   const c = r.config;
@@ -44,13 +45,13 @@ export function encodeReplay(r: Replay): string {
   return toBase64Url(JSON.stringify(packed));
 }
 
-/** Decode and verify (needs the board loaded: always true on the server). */
+/** Decode and verify. */
 export function decodeReplay(code: string): Replay | null {
   const r = parseReplay(code);
   try { return r && verifyReplay(r) ? r : null; } catch { return null; }
 }
 
-/** Decode only. In the browser: parseReplay -> ensureBoard(r.config) -> verifyReplay(r). */
+/** Decode only; check it with verifyReplay(r). */
 export function parseReplay(code: string): Replay | null {
   try {
     const p = JSON.parse(fromBase64Url(code));

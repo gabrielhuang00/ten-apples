@@ -12,7 +12,8 @@ export interface GameConfig {
   scramble?: number;
 }
 
-export type GeneratorId = "library" | "solvable" | "random";
+/** "library" is retired: it only appears in replays recorded before our own generator. */
+export type GeneratorId = "orchard" | "library" | "solvable" | "random";
 
 export interface Rect {
   r0: number; c0: number; // inclusive

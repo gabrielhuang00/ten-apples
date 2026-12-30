@@ -1,7 +1,6 @@
 /// <reference types="@cloudflare/workers-types" />
 import { DurableObject } from "cloudflare:workers";
 import { MODES } from "../src/core/modes";
-import { installFullLibrary } from "../src/core/fullLibrary";
 import { encodeReplay } from "../src/replay/format";
 import { CODE_ALPHABET, cleanName, isRoomCode, type ClientMsg, type LeaderboardEntry, type ServerMsg } from "../src/net/protocol";
 import { RoomCore, type Outbox, type RoomSnapshot } from "./roomCore";
@@ -26,8 +25,6 @@ export interface Env {
   DAILY: DurableObjectNamespace<DailyBoard>;
   STATS: DurableObjectNamespace<Stats>;
 }
-
-installFullLibrary(); // the server verifies runs, so it keeps every board in memory
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });

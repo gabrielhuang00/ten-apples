@@ -1,14 +1,13 @@
-// Generates computer-played replays for marketing videos. Practice boards only (index >= 365),
+// Generates computer-played replays for marketing videos. Practice boards only (seed >= PRACTICE_START),
 // so nothing here ever shows a daily board.
 //   npx tsx marketing/bot.mts solve <seed> [runs]      -> best run found, as a Zen replay
 //   npx tsx marketing/bot.mts puzzle <seed> <apples>    -> one-move replay revealing the unique N-apple box
-import { installFullLibrary } from "../src/core/fullLibrary";
 import { createGame, applyMove, replay } from "../src/core/engine";
+import { BOARD_SOURCE, PRACTICE_START } from "../src/core/modes";
 import { encodeReplay } from "../src/replay/format";
 import type { GameConfig, Move, Rect } from "../src/core/types";
-installFullLibrary();
 const R = 10, C = 17;
-const cfg = (seed: number): GameConfig => ({ rows: R, cols: C, target: 10, timeLimitMs: null, seed, generator: "library" });
+const cfg = (seed: number): GameConfig => ({ rows: R, cols: C, target: 10, timeLimitMs: null, seed, generator: BOARD_SOURCE });
 
 function boxes(cells: number[]): { rect: Rect; n: number }[] {
   const out: { rect: Rect; n: number }[] = [];
@@ -31,7 +30,7 @@ function rng(seed: number) { let a = seed >>> 0; return () => ((a = (a * 1664525
 
 const [cmd, seedArg, extra] = process.argv.slice(2);
 const seed = Number(seedArg);
-if (!(seed >= 365 && seed < 3000)) throw new Error("use a practice board: 365..2999");
+if (!(seed >= PRACTICE_START)) throw new Error(`use a practice board: seed ${PRACTICE_START} or higher`);
 
 if (cmd === "solve") {
   const runs = Number(extra ?? 200);

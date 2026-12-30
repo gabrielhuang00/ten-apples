@@ -22,7 +22,6 @@ import type { LeaderboardResponse, ServerMsg } from "../net/protocol";
 import { ReplayScreen } from "./replayScreen";
 import { LocalReplays } from "../replay/store";
 import { parseReplay, verifyReplay, type Replay } from "../replay/format";
-import { ensureBoard, prefetchBoard } from "../core/boardStore";
 import { GAME_NAME, OVERSHOOT, SNAP_TOLERANCE } from "../config";
 import { OvershootTracker } from "../input/overshoot";
 import { profileFor, startPointerDetection } from "../input/device";
@@ -86,12 +85,11 @@ export class App {
     this.spawnLeaves();
     this.renderMenu();
     this.show("menu");
-    prefetchBoard(MODES.daily.build()); // today's board, so "Play" starts instantly
     // Shared replay link? (#replay=<code>)
     const m = location.hash.match(/^#replay=(.+)$/);
     if (m) {
       history.replaceState(null, "", location.pathname + location.search);
-      void this.loadReplay(m[1], null).then((r) => r ? this.openReplay(r) : this.toast("That replay link looks broken"));
+      void this.loadReplay(m[1], null).then((r) => r ? this.openReplay(r) : this.toast("That replay is broken or from a retired board"));
       return;
     }
     let seen = false;
@@ -344,10 +342,6 @@ export class App {
 
   private async start(mode: ModeDef, config?: GameConfig, startsIn = 0, practice = false) {
     const cfg = config ?? mode.build();
-    const startAt = performance.now() + startsIn; // keep online countdowns in sync even if loading takes a moment
-    try { await ensureBoard(cfg); }
-    catch { this.toast("Couldn't load that board. Check your connection and try again."); return; }
-    startsIn = Math.max(0, startAt - performance.now());
     ping("start", mode.id === "daily" && practice ? "daily-practice" : (this.versus ? "versus" : mode.id), getPlayer().id);
     this.mode = mode;
     this.practice = practice;
@@ -612,20 +606,19 @@ export class App {
     const today = todayKey();
     const d = Stats.daily(today);
     if (!d) return null;
-    return { v: 1, mode: "daily", date: today, config: MODES.daily.build({ date: today }), moves: d.moves, score: d.score, durationMs: d.timeMs };
+    const r: Replay = { v: 1, mode: "daily", date: today, config: MODES.daily.build({ date: today }), moves: d.moves, score: d.score, durationMs: d.timeMs };
+    return verifyReplay(r) ? r : null; // null if it was played on an older version of today's board
   }
 
-  /** Decode a replay code, load its board, then verify it with the engine. */
+  /** Decode a replay code, then verify it with the engine. */
   private async loadReplay(code: string, player: string | null): Promise<Replay | null> {
     const r = parseReplay(code);
     if (!r) return null;
-    try { await ensureBoard(r.config); } catch { return null; }
     try { if (!verifyReplay(r)) return null; } catch { return null; }
     return player ? { ...r, player } : r;
   }
 
   private async openReplay(r: Replay, back: () => void = () => { this.renderMenu(); this.show("menu"); }) {
-    try { await ensureBoard(r.config); } catch { this.toast("Couldn't load that board"); return; }
     const title = r.mode === "daily" ? `Daily #${r.date ? dailyNumber(r.date) : ""}` : (MODES[r.mode]?.name ?? "Replay");
     this.show("replay");
     this.replays.open(r, title, back);

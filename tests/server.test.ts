@@ -6,9 +6,6 @@ import { MODES, todayKey } from "../src/core/modes";
 import { createGame, applyMove } from "../src/core/engine";
 import { encodeReplay } from "../src/replay/format";
 import type { GameState, Rect } from "../src/core/types";
-import { installFullLibrary } from "../src/core/fullLibrary";
-
-installFullLibrary();
 
 /** Find any clearable rectangle on a board (brute force). */
 function findMove(g: GameState): Rect | null {

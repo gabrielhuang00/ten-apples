@@ -1,11 +1,11 @@
 import { mulberry32, randomSeed } from "../core/rng";
-import { DAILY_POOL, PRACTICE_COUNT, setPracticePicker } from "../core/modes";
+import { PRACTICE_START, PRACTICE_COUNT, setPracticePicker } from "../core/modes";
 
 /**
  * Practice boards without repeats: each device gets its own shuffled order
  * of every practice board and works through it. Only a seed and a position
  * are stored; the order is recomputed from the seed. When the deck runs out
- * (or the library grows), it reshuffles.
+ * (or the number of boards changes), it reshuffles.
  */
 const KEY = "ag.deck.v1";
 interface Deck { seed: number; pos: number; size: number; }
@@ -25,7 +25,7 @@ export function installDeck() {
     try { d = JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { /* ignore */ }
     if (!d || d.size !== PRACTICE_COUNT || d.pos >= d.size) d = { seed: randomSeed(), pos: 0, size: PRACTICE_COUNT };
     if (!cached || cached.seed !== d.seed || cached.size !== d.size) cached = { seed: d.seed, size: d.size, perm: order(d.seed, d.size) };
-    const idx = DAILY_POOL + cached.perm[d.pos];
+    const idx = PRACTICE_START + cached.perm[d.pos];
     d.pos++;
     try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* storage unavailable: still works, just random-ish */ }
     return idx;

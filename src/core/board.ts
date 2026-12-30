@@ -1,6 +1,5 @@
-import { mulberry32, randInt, type Rng } from "./rng";
+import { mulberry32, randInt, sfc32, type Rng } from "./rng";
 import type { GameConfig } from "./types";
-import { BOARD_COUNT } from "./boardMeta";
 
 /**
  * Board generators are pluggable. Add new ones here and reference them by id
@@ -9,8 +8,10 @@ import { BOARD_COUNT } from "./boardMeta";
 export function generateBoard(config: GameConfig): number[] {
   const rng = mulberry32(config.seed);
   switch (config.generator) {
+    case "orchard":
+      return orchardBoard(config);
     case "library":
-      return libraryBoard(config);
+      throw new Error("this board has been retired"); // the pre-launch library; old replays still name it
     case "random":
       return randomBoard(config, rng);
     case "solvable":
@@ -48,29 +49,43 @@ function scramble(cells: number[], { target, scramble: amount = 0 }: GameConfig,
 }
 
 /**
- * Where library boards come from. The server and the single-file preview
- * install the whole library (fullLibrary.ts); the deployed game installs a
- * store that fetches boards in chunks on demand (boardStore.ts). Either way,
- * a board must be loaded before a game on it is created.
+ * Fruitbox's own boards, used by every mode. Each one is planted backwards from
+ * a full clear and then partly re-rolled (see solvableBoard and scramble), and
+ * re-dealt until the number of opening moves lands in a fair range, so no
+ * player gets an unusually barren or generous board. It draws from sfc32
+ * because one board uses many thousands of draws: with a 32-bit generator, two
+ * seeds' sequences can overlap and settle into the same board.
+ *
+ * FROZEN: daily leaderboards and shared replays store only the seed. Any change
+ * to this function or its helpers changes every board, so add a new generator
+ * id instead of editing it. tests/board.test.ts pins the output.
  */
-export interface BoardSource { get(index: number): string | null; }
-let source: BoardSource = { get: () => null };
-export function setBoardSource(s: BoardSource) { source = s; }
-
-/** Is this config's board available right now? */
-export function boardLoaded(config: GameConfig): boolean {
-  return config.generator !== "library" || source.get(boardIndex(config)) !== null;
+const ORCHARD_SCRAMBLE = 0.15;
+const ORCHARD_MOVES = [76, 104] as const;
+function orchardBoard(config: GameConfig): number[] {
+  const rng = sfc32(config.seed);
+  const cfg = { ...config, scramble: ORCHARD_SCRAMBLE };
+  let cells: number[] = [];
+  for (let deal = 0; deal < 40; deal++) {
+    cells = scramble(solvableBoard(cfg, rng), cfg, rng);
+    const n = countMoves(cells, cfg);
+    if (n >= ORCHARD_MOVES[0] && n <= ORCHARD_MOVES[1]) break;
+  }
+  return cells;
 }
 
-/** Library index a config refers to. */
-export function boardIndex(config: GameConfig): number { return (config.seed >>> 0) % BOARD_COUNT; }
-
-/** MVP: boards come from a curated library; the seed picks the board. Always 17x10. */
-export function libraryBoard(config: GameConfig): number[] {
-  if (config.rows * config.cols !== 170) throw new Error("library boards are 17x10");
-  const b = source.get(boardIndex(config));
-  if (!b) throw new Error(`board ${boardIndex(config)} isn't loaded yet`);
-  return Array.from(b, Number);
+/** How many boxes on a full board add up to exactly the target. */
+export function countMoves(cells: number[], { rows, cols, target }: GameConfig): number {
+  let n = 0;
+  for (let r0 = 0; r0 < rows; r0++) for (let c0 = 0; c0 < cols; c0++)
+    for (let r1 = r0; r1 < rows; r1++) {
+      let sum = 0;
+      for (let c1 = c0; c1 < cols && sum < target; c1++) {
+        for (let r = r0; r <= r1; r++) sum += cells[r * cols + c1];
+        if (sum === target) n++;
+      }
+    }
+  return n;
 }
 
 /** Classic: uniform 1..9, total adjusted to a multiple of the target. */
