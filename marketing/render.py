@@ -32,7 +32,7 @@ async def main():
         await pg.wait_for_timeout(1500)
         await pg.evaluate('window.__step(16)')
         await pg.wait_for_selector("#replay:not([hidden])", timeout=20000)
-        await pg.add_style_tag(content=CSS)
+        await pg.add_style_tag(content=CSS + ("#replay .hud { display:none !important; }" if os.environ.get("NO_HUD") == "1" else ""))
         await pg.evaluate("""() => { const t=document.createElement('div'); t.id='vtimer'; document.querySelector('#replay').appendChild(t); }""")
         # restart from 0 for an exact start
         await pg.evaluate("document.querySelector('#rp-restart').click()")

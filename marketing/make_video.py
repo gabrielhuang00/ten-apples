@@ -1,10 +1,11 @@
 """Builds a finished 1080x1920 short from a computer-played Fruitbox replay.
    python3 marketing/make_video.py solve  <seed> <out.mp4> [--hook "..."]
    python3 marketing/make_video.py puzzle <seed> <out.mp4> [--apples 5] [--hook "..."]
+   python3 marketing/make_video.py pause  <seed> <out.mp4> [--hook "..."]
 Needs: npm run build:single (the renderer loads dist-single/index.html), ffmpeg, playwright, Lilita One font."""
 import json, os, subprocess, sys, shutil, random, argparse, wave
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 FPS, SR = 30, 48000
 TOP, BOT = 360, 240              # bands above/below the 1080x1320 board render
@@ -167,6 +168,77 @@ def make_puzzle(seed, out, hook, apples, work):
     ass(ev, f"{work}/a.ass"); compose(f"{work}/frames", f"{work}/a.wav", f"{work}/a.ass", out, dur)
     return {"format": "puzzle", "seed": seed, "apples": apples, "rect": r["rect"], "duration": dur}
 
+def grid_of(img):
+    """Pixel centres of the 10 columns and 17 rows of apples, found by their red colour."""
+    a = np.asarray(img.convert("RGB")).astype(int)
+    red = (a[..., 0] > 190) & (a[..., 1] < 110) & (a[..., 2] < 100)
+    def centres(line, want):
+        on = line > line.max() * 0.15; edges = np.flatnonzero(np.diff(np.concatenate([[0], on.astype(int), [0]])))
+        runs = [(s, e) for s, e in zip(edges[::2], edges[1::2]) if e - s > 15]
+        if len(runs) != want: raise SystemExit(f"expected {want} lines of apples, found {len(runs)}")
+        return [(s + e) / 2 for s, e in runs]
+    return centres(red.sum(0), 10), centres(red.sum(1), 17)
+
+def make_pause(seed, out, hook, work):
+    """A box hops over the board and the viewer pauses to land on a 10. It sits squarely on whole
+    apples in every frame, looks the same on a 10 as on a miss, and the 10s are only shown at the end."""
+    LEVELS = [(2, 5, 30), (3, 3, 50)]                          # apples in the box, frames per hop, hops: 5s each
+    REVEAL = 3.2
+    r = bot("board", seed); os.environ["NO_HUD"] = "1"
+    render(r["code"], f"{work}/frames", 1); os.environ.pop("NO_HUD")
+    board = Image.open(f"{work}/frames/f00000.jpg").convert("RGB"); xs, ys = grid_of(board)
+    val = lambda row, col: r["cells"][col * 17 + row]          # the video shows the board turned on its side
+    pitch = xs[1] - xs[0]; half = pitch * 0.48
+    def path(k, hops, row0):
+        out, row = [], row0
+        while len(out) < hops:                                 # snake: left to right, then back
+            cols = range(0, 10 - k + 1); cols = cols if (row - row0) % 2 == 0 else reversed(cols)
+            out += [(row, c) for c in cols]; row += 1
+        return out[:hops]
+    is10 = lambda p, k: sum(val(p[0], p[1] + i) for i in range(k)) == 10
+    # choose where each level starts so it crosses a fair number of 10s (about 4), without sharing rows
+    best = None
+    rows1 = -(-LEVELS[0][2] // 9); rows2 = -(-LEVELS[1][2] // 8)
+    for a in range(0, 17 - rows1 - rows2 + 1):
+        for b in range(a + rows1, 17 - rows2 + 1):
+            paths = [path(2, LEVELS[0][2], a), path(3, LEVELS[1][2], b)]
+            hits = [sum(is10(p, k) for p in ps) for ps, k in zip(paths, (2, 3))]
+            if is10(paths[0][0], 2): continue                  # don't open on an answer
+            miss = sum(abs(h - 4) for h in hits)
+            if min(hits) >= 2 and (best is None or miss < best[0]): best = (miss, paths, hits)
+    if not best: raise SystemExit(f"board {seed} has too few 10s for the pause game")
+    _, paths, hits = best
+    def draw(img, p, k, line, fill):
+        d = ImageDraw.Draw(img, "RGBA"); row, c = p
+        d.rounded_rectangle((xs[c] - half, ys[row] - half, xs[c + k - 1] + half, ys[row] + half), 16, fill=fill, outline=line, width=8)
+    cut = f"{work}/frames_cut"
+    if os.path.isdir(cut): shutil.rmtree(cut)
+    os.makedirs(cut); n = 0; hops = []
+    def emit(img, count):
+        nonlocal n
+        img.save(f"{cut}/f{n:05d}.jpg", quality=90); first = n; n += 1
+        for _ in range(count - 1): os.link(f"{cut}/f{first:05d}.jpg", f"{cut}/f{n:05d}.jpg"); n += 1
+    for (k, hold, _), ps in zip(LEVELS, paths):
+        for p in ps:
+            img = board.copy(); draw(img, p, k, (24, 78, 150, 255), None)
+            hops.append(n / FPS); emit(img, hold)
+    split = LEVELS[0][1] * LEVELS[0][2] / FPS; end = n / FPS; found = [(p, k) for ps, (k, _, _) in zip(paths, LEVELS) for p in ps if is10(p, k)]
+    img = board.copy(); step = max(1, int(1.2 * FPS / len(found)))   # reveal them one after another
+    for p, k in found:
+        draw(img, p, k, (30, 130, 70, 255), (47, 158, 90, 45)); emit(img, step)
+    emit(img, int(REVEAL * FPS) - step * len(found)); dur = n / FPS
+    buf = pad(dur, bpm=96) * 0.8
+    for t in hops: mix_at(buf, tick() * 0.45, t)
+    for i in range(len(found)): mix_at(buf, pop(PENTA[i % len(PENTA)]), end + i * step / FPS)
+    write_wav(f"{work}/a.wav", buf)
+    ev = [(0, end, "Hook", 540, 150, hook),
+          (0, split, "Sub", 540, 310, "level 1 · 2 apples"), (split, end, "Sub", 540, 310, "level 2 · 3 apples, faster"),
+          (end, dur, "Hook", 540, 150, f"there were {len(found)} to catch.\\Nwhat did you land on?"),
+          (end, dur, "Sub", 540, 310, "comment your number"),
+          (0, dur, "Sub", 540, 1920 - 170, "fruitbox.dev")]
+    ass(ev, f"{work}/a.ass"); compose(cut, f"{work}/a.wav", f"{work}/a.ass", out, dur)
+    return {"format": "pause", "seed": seed, "tens": len(found), "tens_by_level": hits, "duration": round(dur, 1)}
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("fmt"); ap.add_argument("seed", type=int); ap.add_argument("out")
     ap.add_argument("--hook", default=None); ap.add_argument("--apples", type=int, default=5); ap.add_argument("--opening", choices=["full", "last"], default="full"); ap.add_argument("--work", default="/tmp/fbvid")
@@ -174,5 +246,6 @@ if __name__ == "__main__":
     if a.fmt == "solve":
         info = make_solve_last(a.seed, a.out, a.work) if a.opening == "last" else None
         info = info or make_solve(a.seed, a.out, (a.opening == "full" and a.hook) or "watching a computer try to\\Nclear all 170 apples", a.work)
+    elif a.fmt == "pause": info = make_pause(a.seed, a.out, a.hook or "can you pause it when\\Nthe apples add up to 10?", a.work)
     else: info = make_puzzle(a.seed, a.out, a.hook or f"there's only ONE {a.apples}-apple 10\\Non this board. find it", a.apples, a.work)
     print(json.dumps(info))
