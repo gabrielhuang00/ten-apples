@@ -32,5 +32,22 @@
    }
   }
  ],
- "pending": null
+ "pending": {
+  "date": "2026-12-29",
+  "stamp": "2026-12-29-1950",
+  "format": "solve",
+  "seed": 2946,
+  "hook": "watching a computer try to\\Nclear all 170 apples",
+  "hook_t": "watching a computer try to\\Nclear all 170 apples",
+  "apples": null,
+  "caption_idx": 4,
+  "youtube_title": "watching a computer play fruitbox",
+  "description": "162 apples cleared, 8 left behind",
+  "caption": "watching a computer play fruitbox. 162 apples cleared, 8 left behind",
+  "url": "https://fruitbox.dev/media/20dc3029e34856e4/2026-12-29-1950.mp4",
+  "media_dir": "public/media/20dc3029e34856e4",
+  "score": 162,
+  "clears": 70,
+  "duration": 34.2
+ }
 }
