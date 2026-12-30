@@ -80,6 +80,14 @@ def render(code, frames_dir, nframes):
     if os.path.isdir(frames_dir): shutil.rmtree(frames_dir)
     sh("python3", f"{HERE}/render.py", code, frames_dir, str(nframes), cwd=ROOT)
 
+def retime(frames_dir, order):
+    """Lay the rendered frames out in a new order (repeats and skips allowed) and return the new folder."""
+    out = frames_dir + "_cut"
+    if os.path.isdir(out): shutil.rmtree(out)
+    os.makedirs(out)
+    for i, f in enumerate(order): os.link(f"{frames_dir}/f{f:05d}.jpg", f"{out}/f{i:05d}.jpg")
+    return out
+
 def compose(frames_dir, wav, assfile, out, dur):
     bg = Image.open(f"{frames_dir}/f00000.jpg").getpixel((4, 4))
     color = "0x%02x%02x%02x" % bg
@@ -88,14 +96,47 @@ def compose(frames_dir, wav, assfile, out, dur):
        "-t", f"{dur:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k",
        "-movflags", "+faststart", "-y", out)
 
+def clear_times(code):
+    mv = json.loads(__import__("base64").urlsafe_b64decode(code + "=" * (-len(code) % 4)))["mv"]
+    t = 0; times = []
+    for i in range(0, len(mv), 6): t += mv[i]; times.append(t / 1000)
+    return times
+
+def make_solve_last(seed, out, work):
+    """Opens on the apples the computer got stuck with, then shows the whole run fast. Under 15 seconds."""
+    OPEN, RUN, CARD = 2.2, 9.8, 2.2
+    r = bot("solve", seed, 400); left = 170 - r["score"]
+    if left == 0: return None                                  # nothing left to open on
+    times = clear_times(r["code"]); stop = times[-1] + 0.9     # board has settled, last apples showing
+    render(r["code"], f"{work}/frames", int(stop * FPS) + 1)
+    lead = max(0, times[0] - 0.4); speed = (stop - lead) / RUN
+    last = int(stop * FPS); back = int((times[-1] - 0.3) * FPS)
+    # open on the very last clear, so the first frames already move, then hold on what's left
+    a = [min(last, back + i) for i in range(int(OPEN * FPS))]
+    b = [min(last, int((lead + i / FPS * speed) * FPS)) for i in range(int(RUN * FPS))]
+    frames = a + b + [last] * int(CARD * FPS)
+    cut = retime(f"{work}/frames", frames); dur = len(frames) / FPS; end = OPEN + RUN
+    buf = pad(dur)
+    for k, tt in enumerate(times): mix_at(buf, pop(PENTA[k % len(PENTA)] * (1 + (k // 16) * 0.12)) * 0.8, OPEN + (tt - lead) / speed)
+    mix_at(buf, pop(880), 0.3)
+    mix_at(buf, chime(), end)
+    write_wav(f"{work}/a.wav", buf)
+    apples = "1 apple" if left == 1 else f"{left} apples"
+    ev = [(0, OPEN, "Hook", 540, 190, f"{apples} left.\\Nno moves."),
+          (OPEN, end, "Hook", 540, 190, "how the computer\\Ngot stuck"),
+          (0, end, "Sub", 540, 1920 - 120, "boxes must add up to 10 · fruitbox.dev"),
+          (end, dur, "Card", 540, TOP + 560, f"{r['score']}/170"),
+          (end, dur, "Card2", 540, TOP + 720, "could you leave fewer?"),
+          (end, dur, "Sub", 540, 1920 - 120, "play free · fruitbox.dev")]
+    ass(ev, f"{work}/a.ass"); compose(cut, f"{work}/a.wav", f"{work}/a.ass", out, dur)
+    return {"format": "solve", "opening": "last", "seed": seed, "score": r["score"], "clears": r["clears"], "duration": round(dur, 1)}
+
 def make_solve(seed, out, hook, work):
     r = bot("solve", seed, 400)
     dur = r["durationMs"] / 1000 + 2.5; n = int(dur * FPS)
     render(r["code"], f"{work}/frames", n)
     # audio: pad + a pop per clear, pitch walking up the scale as the run goes
-    from_code = json.loads(__import__("base64").urlsafe_b64decode(r["code"] + "=" * (-len(r["code"]) % 4)))
-    mv = from_code["mv"]; t = 0; times = []
-    for i in range(0, len(mv), 6): t += mv[i]; times.append(t / 1000)
+    times = clear_times(r["code"])
     buf = pad(dur)
     for k, tt in enumerate(times): mix_at(buf, pop(PENTA[k % len(PENTA)] * (1 + (k // 16) * 0.12)), tt)
     mix_at(buf, chime(), times[-1] + 0.4)
@@ -107,7 +148,7 @@ def make_solve(seed, out, hook, work):
           (end, dur, "Sub", 540, 1920 - 120, "play free · fruitbox.dev")]
     ev.append((0, end, "Sub", 540, 1920 - 120, "fruitbox.dev"))
     ass(ev, f"{work}/a.ass"); compose(f"{work}/frames", f"{work}/a.wav", f"{work}/a.ass", out, dur)
-    return {"format": "solve", "seed": seed, "score": r["score"], "clears": r["clears"], "duration": round(dur, 1)}
+    return {"format": "solve", "opening": "full", "seed": seed, "score": r["score"], "clears": r["clears"], "duration": round(dur, 1)}
 
 def make_puzzle(seed, out, hook, apples, work):
     r = bot("puzzle", seed, apples)
@@ -128,8 +169,10 @@ def make_puzzle(seed, out, hook, apples, work):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("fmt"); ap.add_argument("seed", type=int); ap.add_argument("out")
-    ap.add_argument("--hook", default=None); ap.add_argument("--apples", type=int, default=5); ap.add_argument("--work", default="/tmp/fbvid")
+    ap.add_argument("--hook", default=None); ap.add_argument("--apples", type=int, default=5); ap.add_argument("--opening", choices=["full", "last"], default="full"); ap.add_argument("--work", default="/tmp/fbvid")
     a = ap.parse_args(); os.makedirs(a.work, exist_ok=True)
-    if a.fmt == "solve": info = make_solve(a.seed, a.out, a.hook or "watching a computer try to\\Nclear all 170 apples", a.work)
+    if a.fmt == "solve":
+        info = make_solve_last(a.seed, a.out, a.work) if a.opening == "last" else None
+        info = info or make_solve(a.seed, a.out, (a.opening == "full" and a.hook) or "watching a computer try to\\Nclear all 170 apples", a.work)
     else: info = make_puzzle(a.seed, a.out, a.hook or f"there's only ONE {a.apples}-apple 10\\Non this board. find it", a.apples, a.work)
     print(json.dumps(info))

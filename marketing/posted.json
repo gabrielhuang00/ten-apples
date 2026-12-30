@@ -29,7 +29,8 @@
     "age_h": 15.9,
     "final": false,
     "fetched": "2026-12-30T00:50+00:00"
-   }
+   },
+   "opening": "full"
   },
   {
    "date": "2026-12-29",
@@ -49,7 +50,8 @@
    "clears": 70,
    "duration": 34.2,
    "instagram": "17882323644635935",
-   "youtube": "failed"
+   "youtube": "failed",
+   "opening": "full"
   }
  ],
  "pending": null
