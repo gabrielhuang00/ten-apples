@@ -7,49 +7,41 @@ import json, os, random, subprocess, sys, secrets, datetime, time, urllib.reques
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 STATE = f"{HERE}/posted.json"
 
+# Every format follows the shared content playbook: one question on screen from the first frame,
+# the answer last, something to do, and one thing to comment.
+LISTS = json.load(open(f"{HERE}/lists.json"))
 HOOKS = {
-  "solve": [
-    "watching a computer try to\\Nclear all 170 apples",
-    "can a computer clear\\Nthe whole box?",
-    "the computer only takes\\Nboxes that add up to 10",
-    "I let a computer play\\Nmy game. it got...",
-    "how close can a bot get\\Nto a perfect 170?",
-    "oddly satisfying:\\Na computer clearing 170 apples",
-  ],
-  "puzzle": [
-    "there's only ONE {n}-apple 10\\Non this board. find it",
-    "find the {n} apples\\Nthat add up to 10",
-    "one box. {n} apples. adds up to 10.\\Nyou have 7 seconds",
-    "99% miss the {n}-apple 10\\Non this board",
-    "spot the {n}-apple 10\\Nbefore the timer ends",
-  ],
   "pause": [
     "can you pause it when\\Nthe apples add up to 10?",
     "pause when the box\\Nadds up to 10",
     "you get one pause.\\Nland on a 10",
   ],
+  "levels": [
+    "find 3 apples in a row\\Nthat add up to 10",
+    "which level beats you?\\Nfind 3 that make 10",
+    "easy one first:\\N3 in a row that make 10",
+  ],
+  "series": ["{left} apples left. no moves."],   # written by the video from how the run ended
+  "list": [],                                    # each list in lists.json brings its own hook
 }
 CAPTIONS = {
-  "solve": [
-    ("a computer tried to clear all 170 apples", "it got {score}. I've never beaten it 😭"),
-    ("can a bot clear the whole box?", "{score}/170. so close"),
-    ("oddly satisfying apple clearing", "the computer got {score}. what's your best?"),
-    ("I made a bot play my game", "it got {score}/170. can you beat it?"),
-    ("watching a computer play fruitbox", "{score} apples cleared, {left} left behind"),
-  ],
-  "puzzle": [
-    ("find the {n}-apple 10", "did you get it before the timer? be honest"),
-    ("only one box works", "how long did it take you?"),
-    ("can you find it in 7 seconds?", "comment how many seconds it took"),
-    ("there's only one {n}-apple 10", "found it instantly or never?"),
-    ("spot the {n} apples that make 10", "this one took me way too long"),
-  ],
   "pause": [
     ("can you pause it on a 10?", "comment what you landed on"),
     ("pause when the box adds up to 10", "what number did you get? be honest"),
-    ("one pause. land on a 10", "{tens} chances. comment your number"),
+    ("one pause. land on a 10", "there were {tens} chances. comment your number"),
+  ],
+  "levels": [
+    ("easy, hard, expert. which one beat you?", "comment the level"),
+    ("find the apples that make 10", "which level got you?"),
+    ("everyone gets the first one", "did you get the last one? be honest"),
+  ],
+  "series": [
+    ("attempt {attempt} until a computer clears all 170 apples", "guess the score of attempt {next}"),
+    ("{left} apples left. attempt {attempt}", "what will attempt {next} get?"),
   ],
 }
+# What we expect before posting: the share of viewers leaving in the first 3 seconds stays under this.
+TARGET_SKIP = {"pause": 0.50, "levels": 0.50, "series": 0.50, "list": 0.45}
 
 def sh(*a, cwd=ROOT, **k): return subprocess.run(a, check=True, cwd=cwd, **k)
 def load():
@@ -57,22 +49,15 @@ def load():
     except Exception: return {"posts": [], "pending": None}
 def save(s): json.dump(s, open(STATE, "w"), indent=1)
 
-def pick_seed(used, fmt, n):
+def pick_seed(used):
     rnd = random.Random()
-    for _ in range(400):
-        seed = rnd.randrange(100_000, 110_000)  # practice seeds only (PRACTICE_START in src/core/modes.ts)
-        if seed in used: continue
-        if fmt == "puzzle":
-            r = subprocess.run(["npx", "tsx", f"{HERE}/bot.mts", "puzzle", str(seed), str(n)], cwd=ROOT, capture_output=True, text=True, check=True)
-            if not json.loads(r.stdout.strip().splitlines()[-1]).get("ok"): continue
-        return seed
-    raise SystemExit("no board found")
-
+    # practice seeds only (PRACTICE_START in src/core/modes.ts)
+    return next(x for x in iter(lambda: rnd.randrange(100_000, 110_000), None) if x not in used)
 
 # ---------------------------------------------------------------- learning what works
 # Numbers are frozen at the first reading 48h+ after posting, so posts are compared at a similar age.
 # Score = log(1 + Instagram views) + share of the video watched (0..1) + share of viewers who stayed
-# past the first 3 seconds (1 - Instagram's skip rate). choose() keeps exploring 30% of the time and
+# past the first 3 seconds (1 - Instagram's skip rate) + half of log(1 + comments and sends). choose() keeps exploring 30% of the time and
 # otherwise picks the option with the best average score. Options with fewer than 3 scored posts go
 # first, least-posted first, so every version gets 3 tries before anything is judged.
 import math
@@ -82,7 +67,8 @@ def post_score(p):
     m = p.get("ig")
     if not m or not m.get("final"): return None
     skip = m.get("skip_rate")
-    return math.log1p(m.get("views") or 0) + watched_share(p) + (0.5 if skip is None else 1 - skip)
+    return math.log1p(m.get("views") or 0) + watched_share(p) + (0.5 if skip is None else 1 - skip) \
+        + 0.5 * math.log1p((m.get("comments") or 0) + (m.get("shares") or 0))
 
 def watched_share(p):
     return min(1.0, (p["ig"].get("avg_watch_ms") or 0) / 1000 / max(1.0, p.get("duration") or 30))
@@ -130,7 +116,7 @@ def record_stats(rows):
 
 def report():
     st = load(); lines = []
-    for key, where, label in [("format", None, "Format"), ("opening", {"format": "solve"}, "Solve opening"), ("apples", {"format": "puzzle"}, "Puzzle size"), ("hook_t", None, "Hook")]:
+    for key, where, label in [("format", None, "Format"), ("hook_t", None, "Hook")]:
         stats = arm_stats(st, key, where)
         rows = sorted(((sum(v) / len(v), k, len(v)) for k, v in stats.items()), reverse=True)
         for avg, k, cnt in rows:
@@ -138,8 +124,9 @@ def report():
             views = sorted(p["ig"]["views"] or 0 for p in ps)
             skips = [p["ig"]["skip_rate"] for p in ps if p["ig"].get("skip_rate") is not None]
             skip = f"{100 * sum(skips) / len(skips):.0f}%" if skips else "n/a"
+            goal = f" (target under {100 * TARGET_SKIP[k]:.0f}%)" if key == "format" and k in TARGET_SKIP else ""
             watched = f"{100 * sum(map(watched_share, ps)) / len(ps):.0f}%"
-            lines.append(f"{label}: {k.replace(chr(92) + 'N', ' ')[:60]} | posts {cnt} | median views {views[len(views)//2]} | skipped in 3s {skip} | share watched {watched} | score {avg:.2f}")
+            lines.append(f"{label}: {k.replace(chr(92) + 'N', ' ')[:60]} | posts {cnt} | median views {views[len(views)//2]} | skipped in 3s {skip}{goal} | share watched {watched} | score {avg:.2f}")
     print("\n".join(lines) or "no scored posts yet")
 
 def build():
@@ -147,32 +134,33 @@ def build():
     if st.get("pending"): raise SystemExit("a post is still pending; run cleanup first")
     day = datetime.date.today()
     stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H%M")
-    fmt = choose(st, "format", list(HOOKS))
     used = {p["seed"] for p in st["posts"]}
+    done = {p.get("list") for p in st["posts"]}; fresh = [l for l in LISTS if l["id"] not in done]
+    runs = [p for p in st["posts"] if p["format"] in ("solve", "series")]   # the two early solves were attempts 1 and 2
+    attempt, best = len(runs) + 1, max([p.get("score") or 0 for p in runs], default=0)
+    fmt = choose(st, "format", [f for f in HOOKS if (f != "list" or fresh) and (f != "series" or best < 170)])
     recent_h = [p["hook"] for p in st["posts"][-6:]]; recent_c = [p["caption_idx"] for p in st["posts"][-4:] if p["format"] == fmt]
-    n = int(choose(st, "apples", ["4", "5", "6"], where={"format": "puzzle"})) if fmt == "puzzle" else None
-    seed = pick_seed(used, fmt, n)
-    # Test: open a solve on its last stuck apples ("last"), or on the full board ("full").
-    opening = choose(st, "opening", ["full", "last"], where={"format": "solve"}) if fmt == "solve" else None
-    # The "last" opening writes its own hook from how the run ended.
-    hook_t = "{left} apples left. no moves." if opening == "last" else choose(st, "hook_t", [h for h in HOOKS[fmt] if h not in recent_h] or HOOKS[fmt], where={"format": fmt})
-    hook = hook_t.replace("{n}", str(n))
-    ci = random.choice([i for i in range(len(CAPTIONS[fmt])) if i not in recent_c] or list(range(len(CAPTIONS[fmt]))))
+    spec = random.choice(fresh) if fmt == "list" else None
+    hook_t = spec["hook"] if spec else choose(st, "hook_t", [h for h in HOOKS[fmt] if h not in recent_h] or HOOKS[fmt], where={"format": fmt})
     sh("npm", "run", "build:single", capture_output=True)
     out = f"/tmp/fruitbox_{stamp}.mp4"
-    args = ["python3", f"{HERE}/make_video.py", fmt, str(seed), out, "--hook", hook, "--work", "/tmp/fbwork"]
-    if n: args += ["--apples", str(n)]
-    if opening: args += ["--opening", opening]
-    for tries_left in (4, 3, 2, 1, 0):
-        r = subprocess.run(args, cwd=ROOT, capture_output=True, text=True)
+    extra = {"series": ["--attempt", str(attempt), "--best", str(best)], "list": ["--list", spec["id"] if spec else ""]}.get(fmt, ["--hook", hook_t])
+    for _ in range(40):                                                      # some boards don't suit the pause or levels game
+        seed = pick_seed(used); used.add(seed)
+        r = subprocess.run(["python3", f"{HERE}/make_video.py", fmt, str(seed), out, *extra, "--work", "/tmp/fbwork"], cwd=ROOT, capture_output=True, text=True)
         if r.returncode == 0: break
-        if fmt != "pause" or not tries_left: raise SystemExit(r.stderr[-2000:])
-        used.add(seed); seed = pick_seed(used, fmt, n); args[3] = str(seed)   # a few boards have too few 10s to be fair
+        if not r.stderr.startswith("board "): raise SystemExit(r.stderr[-2000:])
+    else: raise SystemExit("no suitable board found")
     info = json.loads(r.stdout.strip().splitlines()[-1])
-    title, desc = CAPTIONS[fmt][ci]
-    vals = {"n": n, "tens": info.get("tens"), "score": info.get("score"), "left": 170 - (info.get("score") or 0)}
+    if spec: ci, (title, desc) = 0, (spec["title"], spec["ask"])
+    else:
+        ci = random.choice([i for i in range(len(CAPTIONS[fmt])) if i not in recent_c] or list(range(len(CAPTIONS[fmt]))))
+        title, desc = CAPTIONS[fmt][ci]
+    if info.get("score") == 170: title, desc = "attempt {attempt}: a computer cleared all 170 apples", "did you think it would happen?"
+    vals = {"tens": info.get("tens"), "left": 170 - (info.get("score") or 0), "attempt": attempt, "next": attempt + 1}
     title, desc = title.format(**vals), desc.format(**vals)
-    hook = hook.replace("{left}", str(vals["left"]))
+    if vals["left"] == 1: title = title.replace("1 apples left", "1 apple left")
+    hook = hook_t.replace("{left}", str(vals["left"]))
     key = secrets.token_hex(8); rel = f"public/media/{key}/{stamp}.mp4"
     os.makedirs(os.path.dirname(f"{ROOT}/{rel}"), exist_ok=True); sh("cp", out, rel)
     sh("git", "add", rel); sh("git", "-c", "user.name=Ten Apples", "-c", "user.email=dev@localhost", "commit", "-qm", f"Host daily short {day}")
@@ -185,7 +173,7 @@ def build():
         except Exception: pass
         time.sleep(10)
     else: raise SystemExit("video URL never went live")
-    post = {"date": day.isoformat(), "stamp": stamp, "format": fmt, "seed": seed, "hook": hook, "hook_t": hook_t, "apples": n, "opening": opening, "caption_idx": ci,
+    post = {"date": day.isoformat(), "stamp": stamp, "format": fmt, "seed": seed, "hook": hook, "hook_t": hook_t, "target_skip": TARGET_SKIP[fmt], "caption_idx": ci,
             "youtube_title": title, "description": desc, "caption": (f"{title} {desc}" if title[-1] in "?!" else f"{title}. {desc}"), "url": url, "media_dir": f"public/media/{key}", **info}
     st["pending"] = post; save(st)
     sh("git", "add", STATE); sh("git", "-c", "user.name=Ten Apples", "-c", "user.email=dev@localhost", "commit", "-qm", "Record pending daily short"); sh("git", "push", "-q")
