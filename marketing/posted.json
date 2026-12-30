@@ -26,9 +26,11 @@
     "shares": 0,
     "saves": 0,
     "avg_watch_ms": 4628,
-    "age_h": 15.9,
+    "skip_rate": 0.618,
+    "age_h": 32.9,
     "final": false,
-    "fetched": "2026-12-30T00:50+00:00"
+    "fetched": "2026-12-30T17:50+00:00",
+    "watched_share": 0.135
    },
    "opening": "full"
   },
@@ -51,7 +53,21 @@
    "duration": 34.2,
    "instagram": "17882323644635935",
    "youtube": "failed",
-   "opening": "full"
+   "opening": "full",
+   "ig": {
+    "views": 71,
+    "reach": 68,
+    "likes": 1,
+    "comments": 0,
+    "shares": 0,
+    "saves": 0,
+    "avg_watch_ms": 5220,
+    "skip_rate": 0.582,
+    "age_h": 16.9,
+    "final": false,
+    "fetched": "2026-12-30T17:50+00:00",
+    "watched_share": 0.153
+   }
   }
  ],
  "pending": null
