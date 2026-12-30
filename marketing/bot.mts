@@ -1,7 +1,6 @@
 // Generates computer-played replays for marketing videos. Practice boards only (index >= 365),
 // so nothing here ever shows a daily board.
 //   npx tsx marketing/bot.mts solve <seed> [runs]      -> best run found, as a Zen replay
-//   npx tsx marketing/bot.mts puzzle <seed> <apples>    -> one-move replay revealing the unique N-apple box
 //   npx tsx marketing/bot.mts board <seed>              -> the board's numbers and an empty replay to photograph it
 import { installFullLibrary } from "../src/core/fullLibrary";
 import { createGame, applyMove, replay } from "../src/core/engine";
@@ -51,21 +50,13 @@ if (cmd === "solve") {
   // Satisfying pace: ~420ms per clear with a little variation; the box is drawn over 260ms.
   const r = rng(seed); let t = 900; const moves: Move[] = [];
   for (const rect of best) { t += 360 + Math.floor(r() * 120); moves.push({ rect, t, s: t - 260 }); }
+  const again = createGame(cfg(seed)); const scores = moves.map((m) => { applyMove(again, m); return again.score; });
   const st = replay(cfg(seed), moves);
   if (st.score !== bestScore) throw new Error("replay mismatch");
   const end = t + 1500;
-  console.log(JSON.stringify({ seed, score: st.score, clears: moves.length, durationMs: end,
+  console.log(JSON.stringify({ seed, score: st.score, clears: moves.length, scores, durationMs: end,
     code: encodeReplay({ v: 1, mode: "zen", config: cfg(seed), moves, score: st.score, durationMs: end }) }));
-} else if (cmd === "puzzle") {
-  const want = Number(extra ?? 5);
-  const s = createGame(cfg(seed));
-  const hits = boxes(s.cells).filter((b) => b.n === want);
-  if (hits.length !== 1) { console.log(JSON.stringify({ seed, ok: false, count: hits.length })); process.exit(0); }
-  const reveal = 9000, moves: Move[] = [{ rect: hits[0].rect, t: reveal, s: reveal - 1800 }];
-  const st = replay(cfg(seed), moves);
-  console.log(JSON.stringify({ seed, ok: true, apples: want, rect: hits[0].rect, score: st.score,
-    code: encodeReplay({ v: 1, mode: "zen", config: cfg(seed), moves, score: st.score, durationMs: reveal + 3000 }) }));
 } else if (cmd === "board") {
   console.log(JSON.stringify({ seed, cells: createGame(cfg(seed)).cells,
     code: encodeReplay({ v: 1, mode: "zen", config: cfg(seed), moves: [], score: 0, durationMs: 1000 }) }));
-} else throw new Error("usage: solve|puzzle|board");
+} else throw new Error("usage: solve|board");

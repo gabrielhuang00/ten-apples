@@ -1,0 +1,158 @@
+[
+ {
+  "id": "customer-wrong",
+  "hook": "which job has the customer\\Nwho is always wrong?",
+  "items": [
+   "lifeguard: \"I'm a strong swimmer\"",
+   "tattoo artist: \"we can fix the spelling later\"",
+   "apple sorter: \"that box adds up to 10\"",
+   "IT support: \"yes, I already restarted it\"",
+   "wedding DJ: \"my uncle made a playlist\""
+  ],
+  "title": "jobs where the customer is always wrong",
+  "ask": "which job did we miss?"
+ },
+ {
+  "id": "five-minutes",
+  "hook": "what is never actually\\N\"5 minutes away\"?",
+  "items": [
+   "your food delivery",
+   "the end of the meeting",
+   "one more round of this game",
+   "the friend who is \"on the way\"",
+   "you, still in the shower"
+  ],
+  "title": "things that are never 5 minutes away",
+  "ask": "what would you add?"
+ },
+ {
+  "id": "daily-lies",
+  "hook": "what lie does everyone\\Ntell once a day?",
+  "items": [
+   "\"no worries!\"",
+   "\"I have read the terms\"",
+   "\"last round, then bed\"",
+   "\"I was just about to text you\"",
+   "\"I'm fine with anything\" (about dinner)"
+  ],
+  "title": "lies everyone tells once a day",
+  "ask": "which one did you say today?"
+ },
+ {
+  "id": "feel-rich",
+  "hook": "what tiny thing makes you\\Nfeel weirdly rich?",
+  "items": [
+   "a charger in every room",
+   "brand new socks",
+   "clearing four apples in one box",
+   "the good ice",
+   "a hotel towel that is too big"
+  ],
+  "title": "tiny things that feel weirdly rich",
+  "ask": "what's yours?"
+ },
+ {
+  "id": "old-at-work",
+  "hook": "when did you become\\Nthe old one at work?",
+  "items": [
+   "you print things",
+   "you have a favorite chair",
+   "you still add up numbers in your head",
+   "you explained a meme and it died",
+   "they said \"back in the day\" and meant 2019"
+  ],
+  "title": "signs you're the old one at work",
+  "ask": "which one got you?"
+ },
+ {
+  "id": "scary-texts",
+  "hook": "which text instantly\\Nraises your heart rate?",
+  "items": [
+   "\"hey so\"",
+   "\"did you see the email\"",
+   "\"I beat your score\"",
+   "\"can you talk?\"",
+   "\"k.\""
+  ],
+  "title": "texts that raise your heart rate",
+  "ask": "which one is the worst?"
+ },
+ {
+  "id": "normal-stress",
+  "hook": "what is the most stressful\\Npart of a normal day?",
+  "items": [
+   "someone holds the door and you're far away",
+   "bagging groceries with a line behind you",
+   "two 9s left and no 1 to go with them",
+   "waving back at someone who wasn't waving at you",
+   "the waiter says enjoy your meal. \"you too\""
+  ],
+  "title": "the most stressful parts of a normal day",
+  "ask": "which one still keeps you up?"
+ },
+ {
+  "id": "ten-minutes",
+  "hook": "what is only fun for\\Nexactly ten minutes?",
+  "items": [
+   "a beach with no shade",
+   "building flat-pack furniture",
+   "this game (then it's 1 am)",
+   "someone else's karaoke",
+   "holding someone else's baby"
+  ],
+  "title": "things that are fun for exactly ten minutes",
+  "ask": "what did we miss?"
+ },
+ {
+  "id": "unwritten-rules",
+  "hook": "what rule did nobody write\\Nbut everyone follows?",
+  "items": [
+   "the middle seat gets both armrests",
+   "nod at strangers on a hike, never in a city",
+   "use up the 9s before you run out of 1s",
+   "announce it before you take the last slice",
+   "say \"right\" and slap your knees to leave"
+  ],
+  "title": "rules nobody wrote down",
+  "ask": "what's the most serious one?"
+ },
+ {
+  "id": "a-phase",
+  "hook": "what did you buy that\\Nwas clearly a phase?",
+  "items": [
+   "resistance bands",
+   "the sourdough jar",
+   "a chess set (now it's this game)",
+   "a planner with three pages filled in",
+   "the ukulele"
+  ],
+  "title": "purchases that were clearly a phase",
+  "ask": "what was yours?"
+ },
+ {
+  "id": "looks-easy",
+  "hook": "what looks easy\\Nuntil you try it?",
+  "items": [
+   "folding a fitted sheet",
+   "whistling with your fingers",
+   "making 10 out of three apples",
+   "parallel parking with an audience",
+   "ending a phone call"
+  ],
+  "title": "things that look easy until you try them",
+  "ask": "which one can you actually do?"
+ },
+ {
+  "id": "no-wallet",
+  "hook": "where is the worst place\\Nto forget your wallet?",
+  "items": [
+   "the drive-through, at window two",
+   "a toll booth with a line behind you",
+   "at home, playing this (you're fine)",
+   "the barber, halfway through",
+   "a first date, after \"I've got this\""
+  ],
+  "title": "the worst places to forget your wallet",
+  "ask": "where did it happen to you?"
+ }
+]

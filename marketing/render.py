@@ -20,7 +20,7 @@ CSS = """
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        pg = await b.new_page(viewport={"width": W, "height": H}, device_scale_factor=2)
+        pg = await b.new_page(viewport={"width": W, "height": H}, device_scale_factor=int(os.environ.get("SCALE", "2")))
         await pg.route("**/*googlesyndication*/**", lambda r: r.abort())
         await pg.add_init_script("""localStorage.setItem('ag.seenHow','1');
 (() => { let T = 0; const q = []; performance.now = () => T;
