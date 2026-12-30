@@ -23,6 +23,11 @@ HOOKS = {
     "99% miss the {n}-apple 10\\Non this board",
     "spot the {n}-apple 10\\Nbefore the timer ends",
   ],
+  "pause": [
+    "can you pause it when\\Nthe apples add up to 10?",
+    "pause when the box\\Nadds up to 10",
+    "you get one pause.\\Nland on a 10",
+  ],
 }
 CAPTIONS = {
   "solve": [
@@ -38,6 +43,11 @@ CAPTIONS = {
     ("can you find it in 7 seconds?", "comment how many seconds it took"),
     ("there's only one {n}-apple 10", "found it instantly or never?"),
     ("spot the {n} apples that make 10", "this one took me way too long"),
+  ],
+  "pause": [
+    ("can you pause it on a 10?", "comment what you landed on"),
+    ("pause when the box adds up to 10", "what number did you get? be honest"),
+    ("one pause. land on a 10", "{tens} chances. comment your number"),
   ],
 }
 
@@ -153,9 +163,14 @@ def build():
     args = ["python3", f"{HERE}/make_video.py", fmt, str(seed), out, "--hook", hook, "--work", "/tmp/fbwork"]
     if n: args += ["--apples", str(n)]
     if opening: args += ["--opening", opening]
-    info = json.loads(subprocess.run(args, cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip().splitlines()[-1])
+    for tries_left in (4, 3, 2, 1, 0):
+        r = subprocess.run(args, cwd=ROOT, capture_output=True, text=True)
+        if r.returncode == 0: break
+        if fmt != "pause" or not tries_left: raise SystemExit(r.stderr[-2000:])
+        used.add(seed); seed = pick_seed(used, fmt, n); args[3] = str(seed)   # a few boards have too few 10s to be fair
+    info = json.loads(r.stdout.strip().splitlines()[-1])
     title, desc = CAPTIONS[fmt][ci]
-    vals = {"n": n, "score": info.get("score"), "left": 170 - (info.get("score") or 0)}
+    vals = {"n": n, "tens": info.get("tens"), "score": info.get("score"), "left": 170 - (info.get("score") or 0)}
     title, desc = title.format(**vals), desc.format(**vals)
     hook = hook.replace("{left}", str(vals["left"]))
     key = secrets.token_hex(8); rel = f"public/media/{key}/{stamp}.mp4"

@@ -2,6 +2,7 @@
 // so nothing here ever shows a daily board.
 //   npx tsx marketing/bot.mts solve <seed> [runs]      -> best run found, as a Zen replay
 //   npx tsx marketing/bot.mts puzzle <seed> <apples>    -> one-move replay revealing the unique N-apple box
+//   npx tsx marketing/bot.mts board <seed>              -> the board's numbers and an empty replay to photograph it
 import { installFullLibrary } from "../src/core/fullLibrary";
 import { createGame, applyMove, replay } from "../src/core/engine";
 import { encodeReplay } from "../src/replay/format";
@@ -64,4 +65,7 @@ if (cmd === "solve") {
   const st = replay(cfg(seed), moves);
   console.log(JSON.stringify({ seed, ok: true, apples: want, rect: hits[0].rect, score: st.score,
     code: encodeReplay({ v: 1, mode: "zen", config: cfg(seed), moves, score: st.score, durationMs: reveal + 3000 }) }));
-} else throw new Error("usage: solve|puzzle");
+} else if (cmd === "board") {
+  console.log(JSON.stringify({ seed, cells: createGame(cfg(seed)).cells,
+    code: encodeReplay({ v: 1, mode: "zen", config: cfg(seed), moves: [], score: 0, durationMs: 1000 }) }));
+} else throw new Error("usage: solve|puzzle|board");

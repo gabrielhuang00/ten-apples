@@ -5,6 +5,7 @@ Daily faceless shorts made entirely from the game itself, posted to Instagram Re
 Formats (picked by past results, see `choose()` in daily.py):
 - **solve** — a computer player clears a practice board, sped up with pops; ends on its score ("can you beat a computer?"). Always labelled as a computer. Two openings are being tested: `full` (starts on the full board, about 34s) and `last` (starts on the apples it got stuck with, then the whole run fast, under 15s). Target for `last`: a skip rate under 50%.
 - **puzzle** — "find the only N-apple 10" on a practice board, 7-second countdown, then the box is revealed.
+- **pause** — a box hops over the board and the viewer pauses to land on apples that add up to 10; the 10s it crossed are shown at the end. Every frame sits squarely on whole apples and never hints at a 10. Target: a skip rate under 50% and at least one comment.
 
 Practice boards only (library index 365+), so no video ever shows a daily board.
 
