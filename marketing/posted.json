@@ -143,5 +143,20 @@
    }
   }
  ],
- "pending": null
+ "pending": {
+  "date": "2026-12-31",
+  "stamp": "2026-12-31-1250",
+  "format": "levels",
+  "seed": 412,
+  "hook": "easy one first:\\N3 in a row that make 10",
+  "hook_t": "easy one first:\\N3 in a row that make 10",
+  "target_skip": 0.5,
+  "caption_idx": 2,
+  "youtube_title": "everyone gets the first one",
+  "description": "did you get the last one? be honest",
+  "caption": "everyone gets the first one. did you get the last one? be honest",
+  "url": "https://fruitbox.dev/media/66e889fd28f6346a/2026-12-31-1250.mp4",
+  "media_dir": "public/media/66e889fd28f6346a",
+  "duration": 17.4
+ }
 }
