@@ -27,9 +27,9 @@
     "saves": 0,
     "avg_watch_ms": 4628,
     "skip_rate": 0.618,
-    "age_h": 32.9,
+    "age_h": 39.9,
     "final": false,
-    "fetched": "2026-12-30T17:50+00:00",
+    "fetched": "2026-12-31T00:50+00:00",
     "watched_share": 0.135
    },
    "opening": "full"
@@ -55,18 +55,18 @@
    "youtube": "failed",
    "opening": "full",
    "ig": {
-    "views": 71,
-    "reach": 68,
+    "views": 88,
+    "reach": 84,
     "likes": 1,
     "comments": 0,
     "shares": 0,
     "saves": 0,
-    "avg_watch_ms": 5220,
-    "skip_rate": 0.582,
-    "age_h": 16.9,
+    "avg_watch_ms": 4681,
+    "skip_rate": 0.627,
+    "age_h": 23.9,
     "final": false,
-    "fetched": "2026-12-30T17:50+00:00",
-    "watched_share": 0.153
+    "fetched": "2026-12-31T00:50+00:00",
+    "watched_share": 0.137
    }
   },
   {
@@ -91,7 +91,21 @@
    ],
    "duration": 13.2,
    "instagram": "18185056735480051",
-   "youtube": "skipped"
+   "youtube": "skipped",
+   "ig": {
+    "views": 117,
+    "reach": 98,
+    "likes": 0,
+    "comments": 0,
+    "shares": 0,
+    "saves": 0,
+    "avg_watch_ms": 4930,
+    "skip_rate": 0.561,
+    "age_h": 6.9,
+    "final": false,
+    "fetched": "2026-12-31T00:50+00:00",
+    "watched_share": 0.373
+   }
   }
  ],
  "pending": null
