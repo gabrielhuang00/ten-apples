@@ -108,5 +108,23 @@
    }
   }
  ],
- "pending": null
+ "pending": {
+  "date": "2026-12-30",
+  "stamp": "2026-12-30-1950",
+  "format": "series",
+  "seed": 1422,
+  "hook": "16 apples left. no moves.",
+  "hook_t": "{left} apples left. no moves.",
+  "target_skip": 0.5,
+  "caption_idx": 0,
+  "youtube_title": "attempt 3 until a computer clears all 170 apples",
+  "description": "guess the score of attempt 4",
+  "caption": "attempt 3 until a computer clears all 170 apples. guess the score of attempt 4",
+  "url": "https://fruitbox.dev/media/5284640dfcb95566/2026-12-30-1950.mp4",
+  "media_dir": "public/media/5284640dfcb95566",
+  "attempt": 3,
+  "score": 154,
+  "clears": 71,
+  "duration": 14.4
+ }
 }
