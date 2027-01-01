@@ -63,9 +63,9 @@
     "saves": 0,
     "avg_watch_ms": 4631,
     "skip_rate": 0.631,
-    "age_h": 40.9,
+    "age_h": 47.9,
     "final": false,
-    "fetched": "2026-12-31T17:50+00:00",
+    "fetched": "2027-01-01T00:50+00:00",
     "watched_share": 0.135
    }
   },
@@ -101,9 +101,9 @@
     "saves": 0,
     "avg_watch_ms": 4890,
     "skip_rate": 0.566,
-    "age_h": 23.9,
+    "age_h": 30.9,
     "final": false,
-    "fetched": "2026-12-31T17:50+00:00",
+    "fetched": "2027-01-01T00:50+00:00",
     "watched_share": 0.37
    }
   },
@@ -136,9 +136,9 @@
     "saves": 0,
     "avg_watch_ms": 5051,
     "skip_rate": 0.558,
-    "age_h": 16.9,
+    "age_h": 23.9,
     "final": false,
-    "fetched": "2026-12-31T17:50+00:00",
+    "fetched": "2027-01-01T00:50+00:00",
     "watched_share": 0.351
    }
   },
@@ -158,7 +158,21 @@
    "media_dir": "public/media/66e889fd28f6346a",
    "duration": 17.4,
    "instagram": "17962306011342491",
-   "youtube": "skipped"
+   "youtube": "skipped",
+   "ig": {
+    "views": 47,
+    "reach": 40,
+    "likes": 0,
+    "comments": 0,
+    "shares": 0,
+    "saves": 0,
+    "avg_watch_ms": 6607,
+    "skip_rate": 0.65,
+    "age_h": 7.0,
+    "final": false,
+    "fetched": "2027-01-01T00:50+00:00",
+    "watched_share": 0.38
+   }
   }
  ],
  "pending": null
