@@ -208,5 +208,21 @@
    }
   }
  ],
- "pending": null
+ "pending": {
+  "date": "2027-01-01",
+  "stamp": "2027-01-01-1250",
+  "format": "list",
+  "seed": 2285,
+  "hook": "what is only fun for\\Nexactly ten minutes?",
+  "hook_t": "what is only fun for\\Nexactly ten minutes?",
+  "target_skip": 0.45,
+  "caption_idx": 0,
+  "youtube_title": "things that are fun for exactly ten minutes",
+  "description": "what did we miss?",
+  "caption": "things that are fun for exactly ten minutes. what did we miss?",
+  "url": "https://fruitbox.dev/media/15dd66518a0ff886/2027-01-01-1250.mp4",
+  "media_dir": "public/media/15dd66518a0ff886",
+  "list": "ten-minutes",
+  "duration": 17.6
+ }
 }
