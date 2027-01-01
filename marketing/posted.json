@@ -175,5 +175,21 @@
    }
   }
  ],
- "pending": null
+ "pending": {
+  "date": "2026-12-31",
+  "stamp": "2026-12-31-1950",
+  "format": "list",
+  "seed": 408,
+  "hook": "which job has the customer\\Nwho is always wrong?",
+  "hook_t": "which job has the customer\\Nwho is always wrong?",
+  "target_skip": 0.45,
+  "caption_idx": 0,
+  "youtube_title": "jobs where the customer is always wrong",
+  "description": "which job did we miss?",
+  "caption": "jobs where the customer is always wrong. which job did we miss?",
+  "url": "https://fruitbox.dev/media/661eb72002d310c4/2026-12-31-1950.mp4",
+  "media_dir": "public/media/661eb72002d310c4",
+  "list": "customer-wrong",
+  "duration": 17.6
+ }
 }
