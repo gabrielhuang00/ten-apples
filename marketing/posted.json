@@ -276,22 +276,25 @@
     "fetched": "2027-01-02T17:50+00:00",
     "watched_share": 0.418
    }
+  },
+  {
+   "date": "2027-01-02",
+   "stamp": "2027-01-02-1250",
+   "format": "levels",
+   "seed": 2970,
+   "hook": "which level beats you?\\Nfind 3 that make 10",
+   "hook_t": "which level beats you?\\Nfind 3 that make 10",
+   "target_skip": 0.5,
+   "caption_idx": 0,
+   "youtube_title": "easy, hard, expert. which one beat you?",
+   "description": "comment the level",
+   "caption": "easy, hard, expert. which one beat you? comment the level",
+   "url": "https://fruitbox.dev/media/2167b7607f49f870/2027-01-02-1250.mp4",
+   "media_dir": "public/media/2167b7607f49f870",
+   "duration": 17.4,
+   "instagram": "18047210876848474",
+   "youtube": "skipped"
   }
  ],
- "pending": {
-  "date": "2027-01-02",
-  "stamp": "2027-01-02-1250",
-  "format": "levels",
-  "seed": 2970,
-  "hook": "which level beats you?\\Nfind 3 that make 10",
-  "hook_t": "which level beats you?\\Nfind 3 that make 10",
-  "target_skip": 0.5,
-  "caption_idx": 0,
-  "youtube_title": "easy, hard, expert. which one beat you?",
-  "description": "comment the level",
-  "caption": "easy, hard, expert. which one beat you? comment the level",
-  "url": "https://fruitbox.dev/media/2167b7607f49f870/2027-01-02-1250.mp4",
-  "media_dir": "public/media/2167b7607f49f870",
-  "duration": 17.4
- }
+ "pending": null
 }
