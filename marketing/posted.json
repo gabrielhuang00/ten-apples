@@ -101,9 +101,9 @@
     "saves": 0,
     "avg_watch_ms": 4890,
     "skip_rate": 0.566,
-    "age_h": 47.9,
-    "final": false,
-    "fetched": "2027-01-01T17:50+00:00",
+    "age_h": 55.0,
+    "final": true,
+    "fetched": "2027-01-02T00:50+00:00",
     "watched_share": 0.37
    }
   },
@@ -136,9 +136,9 @@
     "saves": 0,
     "avg_watch_ms": 5053,
     "skip_rate": 0.547,
-    "age_h": 40.9,
+    "age_h": 47.9,
     "final": false,
-    "fetched": "2027-01-01T17:50+00:00",
+    "fetched": "2027-01-02T00:50+00:00",
     "watched_share": 0.351
    }
   },
@@ -168,9 +168,9 @@
     "saves": 0,
     "avg_watch_ms": 6377,
     "skip_rate": 0.637,
-    "age_h": 24.0,
+    "age_h": 31.0,
     "final": false,
-    "fetched": "2027-01-01T17:50+00:00",
+    "fetched": "2027-01-02T00:50+00:00",
     "watched_share": 0.366
    }
   },
@@ -201,9 +201,9 @@
     "saves": 0,
     "avg_watch_ms": 7727,
     "skip_rate": 0.566,
-    "age_h": 17.0,
+    "age_h": 24.0,
     "final": false,
-    "fetched": "2027-01-01T17:50+00:00",
+    "fetched": "2027-01-02T00:50+00:00",
     "watched_share": 0.439
    }
   },
@@ -224,7 +224,21 @@
    "list": "ten-minutes",
    "duration": 17.6,
    "instagram": "18142025873507497",
-   "youtube": "skipped"
+   "youtube": "skipped",
+   "ig": {
+    "views": 67,
+    "reach": 65,
+    "likes": 0,
+    "comments": 0,
+    "shares": 0,
+    "saves": 0,
+    "avg_watch_ms": 4661,
+    "skip_rate": 0.54,
+    "age_h": 7.0,
+    "final": false,
+    "fetched": "2027-01-02T00:50+00:00",
+    "watched_share": 0.265
+   }
   }
  ],
  "pending": null
