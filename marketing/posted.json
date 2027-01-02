@@ -136,9 +136,9 @@
     "saves": 0,
     "avg_watch_ms": 5053,
     "skip_rate": 0.547,
-    "age_h": 47.9,
-    "final": false,
-    "fetched": "2027-01-02T00:50+00:00",
+    "age_h": 64.9,
+    "final": true,
+    "fetched": "2027-01-02T17:50+00:00",
     "watched_share": 0.351
    }
   },
@@ -160,17 +160,17 @@
    "instagram": "17962306011342491",
    "youtube": "skipped",
    "ig": {
-    "views": 117,
-    "reach": 101,
+    "views": 120,
+    "reach": 102,
     "likes": 0,
     "comments": 0,
     "shares": 0,
     "saves": 0,
-    "avg_watch_ms": 6377,
-    "skip_rate": 0.637,
-    "age_h": 31.0,
+    "avg_watch_ms": 6363,
+    "skip_rate": 0.641,
+    "age_h": 48.0,
     "final": false,
-    "fetched": "2027-01-02T00:50+00:00",
+    "fetched": "2027-01-02T17:50+00:00",
     "watched_share": 0.366
    }
   },
@@ -201,9 +201,9 @@
     "saves": 0,
     "avg_watch_ms": 7727,
     "skip_rate": 0.566,
-    "age_h": 24.0,
+    "age_h": 41.0,
     "final": false,
-    "fetched": "2027-01-02T00:50+00:00",
+    "fetched": "2027-01-02T17:50+00:00",
     "watched_share": 0.439
    }
   },
@@ -226,18 +226,18 @@
    "instagram": "18142025873507497",
    "youtube": "skipped",
    "ig": {
-    "views": 67,
-    "reach": 65,
+    "views": 103,
+    "reach": 98,
     "likes": 0,
     "comments": 0,
     "shares": 0,
     "saves": 0,
-    "avg_watch_ms": 4661,
-    "skip_rate": 0.54,
-    "age_h": 7.0,
+    "avg_watch_ms": 3894,
+    "skip_rate": 0.629,
+    "age_h": 24.0,
     "final": false,
-    "fetched": "2027-01-02T00:50+00:00",
-    "watched_share": 0.265
+    "fetched": "2027-01-02T17:50+00:00",
+    "watched_share": 0.221
    }
   },
   {
@@ -261,7 +261,21 @@
    ],
    "duration": 13.2,
    "instagram": "18165841573515066",
-   "youtube": "failed"
+   "youtube": "failed",
+   "ig": {
+    "views": 136,
+    "reach": 105,
+    "likes": 2,
+    "comments": 0,
+    "shares": 0,
+    "saves": 0,
+    "avg_watch_ms": 5518,
+    "skip_rate": 0.673,
+    "age_h": 17.0,
+    "final": false,
+    "fetched": "2027-01-02T17:50+00:00",
+    "watched_share": 0.418
+   }
   }
  ],
  "pending": null
