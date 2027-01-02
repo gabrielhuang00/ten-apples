@@ -239,27 +239,30 @@
     "fetched": "2027-01-02T00:50+00:00",
     "watched_share": 0.265
    }
+  },
+  {
+   "date": "2027-01-01",
+   "stamp": "2027-01-01-1950",
+   "format": "pause",
+   "seed": 2872,
+   "hook": "you get one pause.\\Nland on a 10",
+   "hook_t": "you get one pause.\\Nland on a 10",
+   "target_skip": 0.5,
+   "caption_idx": 2,
+   "youtube_title": "one pause. land on a 10",
+   "description": "there were 7 chances. comment your number",
+   "caption": "one pause. land on a 10. there were 7 chances. comment your number",
+   "url": "https://fruitbox.dev/media/7901cdef27d80eaa/2027-01-01-1950.mp4",
+   "media_dir": "public/media/7901cdef27d80eaa",
+   "tens": 7,
+   "tens_by_level": [
+    4,
+    3
+   ],
+   "duration": 13.2,
+   "instagram": "18165841573515066",
+   "youtube": "failed"
   }
  ],
- "pending": {
-  "date": "2027-01-01",
-  "stamp": "2027-01-01-1950",
-  "format": "pause",
-  "seed": 2872,
-  "hook": "you get one pause.\\Nland on a 10",
-  "hook_t": "you get one pause.\\Nland on a 10",
-  "target_skip": 0.5,
-  "caption_idx": 2,
-  "youtube_title": "one pause. land on a 10",
-  "description": "there were 7 chances. comment your number",
-  "caption": "one pause. land on a 10. there were 7 chances. comment your number",
-  "url": "https://fruitbox.dev/media/7901cdef27d80eaa/2027-01-01-1950.mp4",
-  "media_dir": "public/media/7901cdef27d80eaa",
-  "tens": 7,
-  "tens_by_level": [
-   4,
-   3
-  ],
-  "duration": 13.2
- }
+ "pending": null
 }
